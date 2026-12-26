@@ -14,6 +14,7 @@
 #include "harf_notu.hpp"
 #include "hatalar.hpp"
 #include "liste.hpp"
+#include "not_defteri.hpp"
 #include "obek.hpp"
 #include "odev.hpp"
 #include "ogrenci.hpp"
@@ -138,6 +139,68 @@ void testObekVeAlgoritmalar() {
     assert(bos.empty());
 }
 
+void testNotDefteri() {
+    NotDefteri defter;
+    assert(defter.ogrenciler().bosMu() && defter.onurListesi(3).empty());
+    assert(firlatirMi<OgrenciBulunamadi>([&] { defter.karne("202612345"); }));
+    assert(firlatirMi<DersBulunamadi>([&] { defter.dersRaporu("YOK"); }));
+
+    defter.ogrenciEkle(Ogrenci("202600001", "Ali", "Ak"));
+    assert(firlatirMi<GecersizKayit>(
+        [&] { defter.ogrenciEkle(Ogrenci("202600001", "Veli", "Kara")); }));
+    assert(firlatirMi<GecersizKayit>(
+        [&] { defter.ogrenciEkle(Ogrenci("12", "", "Kara")); }));
+    assert(defter.ogrenciler().boyut() == 1);
+
+    const auto ders = defter.dersEkle("X1", "Deneme", 3);
+    assert(firlatirMi<GecersizKayit>([&] { defter.dersEkle("X1", "Baska", 2); }));
+    assert(firlatirMi<GecersizKayit>([&] { defter.dersEkle("X2", "Ders", 0); }));
+    assert(firlatirMi<GecersizKayit>([&] { defter.kayit("202600001", "X1"); }));
+    defter.derseKaydet("202600001", ders);
+    assert(firlatirMi<GecersizKayit>(
+        [&] { defter.derseKaydet("202600001", ders); }));
+
+    // Not girilmemiş ders ne GANO'ya ne rapora katılır
+    assert(yakin(defter.karne("202600001").gano(), 0));
+    const DersRaporu bos = defter.dersRaporu("X1");
+    assert(bos.ogrenciSayisi() == 0 && bos.eksikSayisi() == 1);
+    assert(yakin(bos.ortalama(), 0) && yakin(bos.enYuksek(), 0));
+    assert(firlatirMi<GecersizKayit>([&] { defter.ornekVeriEkle(); }));
+}
+
+void testOrnekVeri() {
+    NotDefteri defter;
+    defter.ornekVeriEkle();
+    assert(yakin(defter.karne("202612345").gano(), 3.0));
+    // Mehmet: YG 45.6 -> FF (5 kredi), MAT 76 -> CB (4 kredi): 10 / 9
+    assert(yakin(defter.karne("202612346").gano(), 10.0 / 9));
+    // Zeynep: YG 95.2 -> AA (5), MAT 86.8 -> BA (4): 34 / 9
+    assert(yakin(defter.karne("202612347").gano(), 34.0 / 9));
+
+    const auto onur = defter.onurListesi(2);
+    assert(onur.size() == 2);
+    assert(onur[0].second == "Zeynep Kaya" && onur[1].second == "Ayşe Yılmaz");
+    assert(defter.onurListesi(10).size() == 3);  // Can'ın notu tamamlanmadı
+
+    const DersRaporu rapor = defter.dersRaporu("BILB2001");
+    assert(rapor.ogrenciSayisi() == 3 && rapor.eksikSayisi() == 1);
+    assert(yakin(rapor.ortalama(), (82.4 + 45.6 + 95.2) / 3));
+    assert(yakin(rapor.enYuksek(), 95.2) && yakin(rapor.enDusuk(), 45.6));
+    assert(rapor.basariSirasi()[1].ogrenci == "Ayşe Yılmaz");
+    assert(rapor.kalanlar().size() == 1);
+    assert(rapor.kalanlar()[0].ogrenci == "Mehmet Demir");
+    assert(rapor.harfSayisi("AA") == 1 && rapor.harfSayisi("CC") == 0);
+
+    std::ostringstream cikti;
+    defter.karne("202612345").yazdir(cikti);
+    assert(cikti.str().find("(ham 90, 1 gün gecikme)") != std::string::npos);
+    assert(cikti.str().find("Ortalama: 82.4  Harf: BB") != std::string::npos);
+    assert(cikti.str().find("GANO: 3.00") != std::string::npos);
+    std::ostringstream eksik;
+    defter.karne("202612348").yazdir(eksik);
+    assert(eksik.str().find("UYARI") != std::string::npos);
+}
+
 int main() {
     testOgrenci();
     testDegerlendirmeler();
@@ -145,5 +208,7 @@ int main() {
     testHarfNotu();
     testListe();
     testObekVeAlgoritmalar();
+    testNotDefteri();
+    testOrnekVeri();
     std::cout << "Tüm testler geçti\n";
 }
