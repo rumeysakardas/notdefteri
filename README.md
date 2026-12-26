@@ -8,9 +8,10 @@ ortalama, harf notu ve GANO hesaplayan C++20 konsol uygulaması.
 
 ## Derleme ve çalıştırma
 
-Gerekenler: CMake 3.20+ ve C++20 destekli bir derleyici.
+Gerekenler: CMake 3.20+ ve C++20 destekli bir derleyici (Windows'ta Visual Studio, "C++ ile
+masaüstü geliştirme" bileşeniyle).
 
-Windows, Visual Studio ("Developer PowerShell for VS" penceresinde):
+Windows (PowerShell):
 
 ```powershell
 cmake -S . -B build
@@ -39,6 +40,10 @@ Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken)
 ## Tamamlanan ek puan maddeleri
 
 - **E1, onur listesi:** `Obek<std::pair<double, std::string>>` (`include/obek.hpp`), menü 8
+- **E2, alfabetik sınıf listesi:** `AramaAgaci` (`include/arama_agaci.hpp`), menü 9, sonra 2.
+  Sıralama Türk alfabesine göredir ve `Ogrenci` sınıfını değiştirmez.
+- **E3, numaraya göre O(1) arama:** `HashTablosu` (`include/hash_tablosu.hpp`); numarayla yapılan
+  her arama bunu kullanır.
 - **E4, hata sınıfları:** `NotDefteriHatasi` tabanı ve türevleri (`include/hatalar.hpp`). Denemek
   için menü 5'te olmayan bir numara, menü 4'te 100'den büyük puan girin.
 - **E5, generic algoritmalar:** `filtrele` ve `sirala` (`include/algoritma.hpp`); ders raporundaki
@@ -54,5 +59,5 @@ Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken)
 
 - Veriler yalnız bellekte tutulur, program kapanınca silinir.
 - Girilmiş bir not değiştirilemez ya da silinemez.
-- Öğrenci arama doğrusaldır (O(n)).
+- Öğrenci silinemez.
 - Eski Windows konsollarında klavyeden Türkçe karakter girişi bozulabilir; örnek veri etkilenmez.
