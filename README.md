@@ -1,0 +1,58 @@
+# NotDefteri: Öğrenci Not Yönetim Sistemi
+
+YG I (BILB2001) dönem projesi, Proje 1. Dersleri, öğrencileri ve değerlendirmeleri tutan; ağırlıklı
+ortalama, harf notu ve GANO hesaplayan C++20 konsol uygulaması.
+
+**Ekip:** Rümeysa Kardaş (439221)
+**Demo videosu:** (bağlantı eklenecek)
+
+## Derleme ve çalıştırma
+
+Gerekenler: CMake 3.20+ ve C++20 destekli bir derleyici.
+
+Windows, Visual Studio ("Developer PowerShell for VS" penceresinde):
+
+```powershell
+cmake -S . -B build
+cmake --build build
+.\build\Debug\uygulama.exe
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+Linux, macOS:
+
+```bash
+cmake -S . -B build && cmake --build build
+./build/uygulama
+ctest --test-dir build --output-on-failure
+```
+
+## Örnek veri
+
+Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken). Denemek için:
+
+- `5`, sonra `202612345`: Ayşe'nin karnesi (ortalama 82.4, BB, GANO 3.00)
+- `5`, sonra `202612348`: ağırlığı tamamlanmamış ders için uyarı
+- `6`, sonra `BILB2001`: ders raporu
+- `8`, sonra `3`: onur listesi
+
+## Tamamlanan ek puan maddeleri
+
+- **E1, onur listesi:** `Obek<std::pair<double, std::string>>` (`include/obek.hpp`), menü 8
+- **E4, hata sınıfları:** `NotDefteriHatasi` tabanı ve türevleri (`include/hatalar.hpp`). Denemek
+  için menü 5'te olmayan bir numara, menü 4'te 100'den büyük puan girin.
+- **E5, generic algoritmalar:** `filtrele` ve `sirala` (`include/algoritma.hpp`); ders raporundaki
+  başarı sırası, kalanlar listesi ve harf notu dağılımı
+
+## Kurallar
+
+- Ödevde gecikme günü başına 10 puan kırılır; projede rapor %40, sunum %60'tır.
+- Harf notu ve GANO yalnız ağırlık toplamı 100 olan dersler için hesaplanır.
+- Ortalaması 60'ın altında olan öğrenci dersten kalmış sayılır.
+
+## Bilinen eksikler
+
+- Veriler yalnız bellekte tutulur, program kapanınca silinir.
+- Girilmiş bir not değiştirilemez ya da silinemez.
+- Öğrenci arama doğrusaldır (O(n)).
+- Eski Windows konsollarında klavyeden Türkçe karakter girişi bozulabilir; örnek veri etkilenmez.
