@@ -10,6 +10,8 @@ public:
     Ogrenci(std::string no, std::string ad, std::string soyad);
 
     const std::string& no() const { return no_; }
+    const std::string& ad() const { return ad_; }
+    const std::string& soyad() const { return soyad_; }
     std::string adSoyad() const { return ad_ + " " + soyad_; }
     bool gecerliMi() const;  // numara 9 rakam, ad ve soyad boş değil
 

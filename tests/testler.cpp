@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "algoritma.hpp"
+#include "arama_agaci.hpp"
 #include "ders_kaydi.hpp"
 #include "harf_notu.hpp"
 #include "hash_tablosu.hpp"
@@ -21,6 +22,7 @@
 #include "ogrenci.hpp"
 #include "proje.hpp"
 #include "sinav.hpp"
+#include "turkce.hpp"
 
 using namespace okul;
 
@@ -150,6 +152,24 @@ void testHashTablosu() {
     assert(*tablo.bul("5") == 50 && tablo.boyut() == 100);
 }
 
+void testAramaAgaci() {
+    AramaAgaci<int> agac;
+    std::vector<int> gezilen;
+    auto topla = [&gezilen](int x) { gezilen.push_back(x); };
+    agac.icSira(topla);
+    assert(agac.bosMu() && gezilen.empty());
+    for (int x : {50, 30, 70, 30, 60}) agac.ekle(x);
+    agac.icSira(topla);
+    assert((gezilen == std::vector<int>{30, 30, 50, 60, 70}));
+}
+
+void testTurkceSira() {
+    assert(turkceOnce("Cem", "Çağ") && turkceOnce("Çağ", "Demir"));
+    assert(turkceOnce("Işık", "İnce") && turkceOnce("Şahin", "Tan"));
+    assert(turkceOnce("Kaya", "Kayak") && !turkceOnce("Kaya", "kaya"));
+    assert(!turkceOnce("", "") && turkceOnce("", "A"));
+}
+
 void testNotDefteri() {
     NotDefteri defter;
     assert(defter.ogrenciler().bosMu() && defter.onurListesi(3).empty());
@@ -209,6 +229,11 @@ void testOrnekVeri() {
     assert(rapor.kalanlar()[0].ogrenci == "Mehmet Demir");
     assert(rapor.harfSayisi("AA") == 1 && rapor.harfSayisi("CC") == 0);
 
+    std::string soyadlar;
+    for (const auto& o : defter.alfabetikListe()) soyadlar += o.soyad() + " ";
+    assert(soyadlar == "Demir Kaya Şahin Yılmaz ");
+    assert(NotDefteri().alfabetikListe().empty());
+
     std::ostringstream cikti;
     defter.karne("202612345").yazdir(cikti);
     assert(cikti.str().find("(ham 90, 1 gün gecikme)") != std::string::npos);
@@ -227,6 +252,8 @@ int main() {
     testListe();
     testObekVeAlgoritmalar();
     testHashTablosu();
+    testAramaAgaci();
+    testTurkceSira();
     testNotDefteri();
     testOrnekVeri();
     std::cout << "Tüm testler geçti\n";

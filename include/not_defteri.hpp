@@ -37,6 +37,9 @@ public:
     // GANO'su en yüksek n öğrenci: (GANO, ad soyad)
     std::vector<std::pair<double, std::string>> onurListesi(int n) const;
 
+    // Soyada, sonra ada göre Türk alfabesiyle sıralı
+    std::vector<Ogrenci> alfabetikListe() const;
+
     void ornekVeriEkle();  // yalnız defter boşken
 
 private:

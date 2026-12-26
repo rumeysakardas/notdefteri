@@ -1,12 +1,28 @@
 #include "not_defteri.hpp"
 
+#include "arama_agaci.hpp"
 #include "hatalar.hpp"
 #include "obek.hpp"
 #include "odev.hpp"
 #include "proje.hpp"
 #include "sinav.hpp"
+#include "turkce.hpp"
 
 namespace okul {
+
+namespace {
+// Ogrenci'nin kendi sıralaması numarayadır. Ağaca bu sarmalayıcı konur ve
+// aşağıdaki serbest operator< ile soyada göre dizilir; Ogrenci değişmez.
+struct SoyadSirasi {
+    const Ogrenci* ogrenci;
+};
+
+bool operator<(const SoyadSirasi& a, const SoyadSirasi& b) {
+    if (turkceOnce(a.ogrenci->soyad(), b.ogrenci->soyad())) return true;
+    if (turkceOnce(b.ogrenci->soyad(), a.ogrenci->soyad())) return false;
+    return turkceOnce(a.ogrenci->ad(), b.ogrenci->ad());
+}
+}  // namespace
 
 void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
     if (!ogrenci.gecerliMi()) {
@@ -93,6 +109,14 @@ std::vector<std::pair<double, std::string>> NotDefteri::onurListesi(int n) const
     while (!obek.bosMu() && static_cast<int>(sonuc.size()) < n) {
         sonuc.push_back(obek.cikar());
     }
+    return sonuc;
+}
+
+std::vector<Ogrenci> NotDefteri::alfabetikListe() const {
+    AramaAgaci<SoyadSirasi> agac;
+    for (const auto& o : ogrenciler_) agac.ekle(SoyadSirasi{&o});
+    std::vector<Ogrenci> sonuc;
+    agac.icSira([&sonuc](const SoyadSirasi& s) { sonuc.push_back(*s.ogrenci); });
     return sonuc;
 }
 

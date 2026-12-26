@@ -88,8 +88,16 @@ void notGir(okul::NotDefteri& defter) {
 }
 
 void ogrencileriListele(const okul::NotDefteri& defter) {
-    if (defter.ogrenciler().bosMu()) std::cout << "Kayıtlı öğrenci yok.\n";
-    for (const auto& o : defter.ogrenciler()) std::cout << o << "\n";
+    if (defter.ogrenciler().bosMu()) {
+        std::cout << "Kayıtlı öğrenci yok.\n";
+        return;
+    }
+    const int sira = sayiOku<int>("Sıra (1 ekleme, 2 soyada göre): ");
+    if (sira == 2) {
+        for (const auto& o : defter.alfabetikListe()) std::cout << o << "\n";
+    } else {
+        for (const auto& o : defter.ogrenciler()) std::cout << o << "\n";
+    }
 }
 
 void karneGoster(const okul::NotDefteri& defter) {
