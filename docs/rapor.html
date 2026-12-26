@@ -1,0 +1,113 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>NotDefteri Raporu</title>
+<style>
+@page{size:A4;margin:20mm 18mm}
+body{font:10.5pt/1.5 "Segoe UI",sans-serif;color:#1c2730;margin:0}
+h1{font-size:21pt;line-height:1.2;margin:0 0 4pt}h2{font-size:14pt;margin:17pt 0 6pt;break-after:avoid}h3{font-size:11pt;margin:10pt 0 3pt;break-after:avoid}
+p{margin:0 0 7pt}table{border-collapse:collapse;width:100%;margin:6pt 0 10pt;font-size:9.4pt}th,td{border-bottom:1px solid #cbd3d9;padding:3.5pt 6pt;text-align:left;vertical-align:top}th{color:#24506e}tr{break-inside:avoid}
+code,pre{font-family:Consolas,monospace;font-size:9pt}pre{background:#f0f3f5;padding:8pt;margin:4pt 0 8pt;break-inside:avoid;line-height:1.35}
+figure{margin:8pt 0 12pt;break-inside:avoid}figure img{width:100%}figcaption{font-size:9pt;color:#53626d;margin-top:3pt}.meta{color:#53626d;margin-bottom:14pt}
+</style>
+<h1>NotDefteri: Öğrenci Not Yönetim Sistemi</h1>
+<p class="meta">Yazılım Geliştirme I (BILB2001), 2026–2027 Güz, Proje 1<br>Rümeysa Kardaş, 439221</p>
+
+<h2>1. Problem ve kapsam</h2>
+<p>Bir dersin notu tek tip puandan oluşmaz: sınavda ham puan geçerlidir, geç teslim edilen ödevden puan kırılır, proje ise rapor ve sunumdan oluşur. NotDefteri her değerlendirmeyi kendi kuralıyla puanlar, ağırlıklı ortalamayı, harf notunu ve kredi ağırlıklı genel ortalamayı (GANO) hesaplar. Uygulama menüyle çalışır, veriler bellekte tutulur.</p>
+<p>Zorunlu gereksinimlerin (Z1–Z8) yanında üç ek madde yapılmıştır: onur listesi (E1), hata sınıfları (E4) ve generic algoritmalarla raporlar (E5).</p>
+
+<h2>2. Sınıf diyagramı</h2>
+<figure><img src="sinif-diyagrami.png"><figcaption>Şekil 1. Sınıflar, kalıtım ve sahiplik ilişkileri.</figcaption></figure>
+
+<h2>3. Tasarım kararları</h2>
+<h3>Kalıtım: değerlendirme türleri</h3>
+<p><code>Degerlendirme</code> soyut bir tabandır; <code>puan()</code> ve <code>tur()</code> saf sanaldır. <code>DersKaydi::ortalama()</code> türü sormadan her elemanın <code>puan()</code> üyesini çağırır. Yeni bir tür eklemek için bu döngüye dokunmak gerekmez. Nesneler taban işaretçisiyle silindiği için yıkıcı sanaldır.</p>
+<pre>for (const auto&amp; d : bilesenler_) {
+    toplam += d->puan() * d->agirlik() / 100.0;  // sanal çağrı
+}</pre>
+<h3>Sahiplik: unique_ptr ve shared_ptr</h3>
+<p>Bir değerlendirme yalnız bir öğrencinin bir dersine aittir, bu yüzden <code>unique_ptr</code> ile tutulur. Ders tanımı ise o dersi alan herkes için aynıdır; <code>shared_ptr&lt;const DersTanimi&gt;</code> ile paylaşılır ve <code>const</code> olduğu için kayıtlar onu değiştiremez.</p>
+<h3>Kompozisyon</h3>
+<p><code>Karne</code> bir <code>Liste&lt;DersKaydi&gt;</code>, <code>NotDefteri</code> ise öğrenci ve karne listeleri içerir. Bunlar “bir türüdür” değil “sahiptir” ilişkisi olduğu için kalıtım kullanılmamıştır.</p>
+<h3>Doğrulama ve hata güvenliği</h3>
+<p>Geçersiz puan ya da ağırlık taşıyan bir nesne kurulamaz, çünkü kurucu hata fırlatır. <code>operator+=</code> ağırlık toplamını eklemeden önce denetler; 100 aşılırsa kayıt değişmeden kalır. Menü, ortak taban <code>NotDefteriHatasi</code> türünü tek bir <code>catch</code> ile yakalar.</p>
+<h3>Harf notundan önce yuvarlama</h3>
+<p>Kâğıtta 90 olan toplam bellekte 89,99999999 olabilir. Ortalama, eşiklerle karşılaştırılmadan önce iki ondalığa yuvarlanır.</p>
+<h3>Tamamlanmamış dersler</h3>
+<p>Ağırlık toplamı 100 olmayan ders için karnede uyarı verilir; harf notu gösterilmez ve ders GANO’ya katılmaz. Aksi hâlde yalnız ara sınavı girilmiş bir öğrenci dersten kalmış görünürdü.</p>
+
+<h2>4. Şablon kap ve yineleyici</h2>
+<p><code>Liste&lt;T&gt;</code> tek bağlı bir listedir. Her düğüm bir sonrakine <code>unique_ptr</code> ile sahiptir. Sahiplik almayan <code>son_</code> işaretçisi sona eklemeyi O(1) yapar.</p>
+<table><tr><th>Üye<th>Karar
+<tr><td>Yineleyiciler<td><code>*it</code>, <code>++it</code>, <code>!=</code>; <code>const</code> liste için ayrı <code>const_iterator</code>. <code>end()</code> nullptr konumudur.
+<tr><td>Kopyalama<td>Yasak (<code>= delete</code>), çünkü elemanlar <code>unique_ptr</code> taşıyabilir.
+<tr><td>Taşıma<td>Elle yazıldı. <code>= default</code> kaynaktaki <code>son_</code> işaretçisini sıfırlamazdı.
+<tr><td>Yıkıcı<td>Düğümleri döngüyle siler. Varsayılan yıkım özyinelemelidir ve çok uzun listede çağrı yığınını taşırabilir; 500.000 elemanlı bir test vardır.
+<tr><td>Adres kararlılığı<td>Yeni eleman eklemek eskileri taşımaz. <code>derseKaydet</code> bu sayede güvenle referans döndürür; <code>std::vector</code> büyürken bu referans geçersizleşebilirdi.</table>
+<p>Ayrıca onur listesi için <code>Obek&lt;T&gt;</code>, raporlar için <code>filtrele</code> ve <code>sirala</code> şablonları yazılmıştır.</p>
+
+<h2>5. Örnek oturum</h2>
+<pre>Seçiminiz: 7
+Örnek veri yüklendi.
+
+Seçiminiz: 5
+Öğrenci no: 202612345
+--- Karne: Ayşe Yılmaz (202612345) ---
+BILB2001 Yazılım Geliştirme I (5 kredi)
+  Sınav Ara Sınav  %40  78.0
+  Ödev Lab Ödevleri  %20  80.0 (ham 90, 1 gün gecikme)
+  Proje Dönem Projesi  %40  88.0
+  Ortalama: 82.4  Harf: BB
+GANO: 3.00
+
+Seçiminiz: 6
+Ders kodu: BILB2001
+--- Ders raporu: BILB2001 Yazılım Geliştirme I ---
+Notları tamamlanmamış 1 öğrenci hesaba katılmadı.
+Ortalama: 75.1  En yüksek: 95.2  En düşük: 47.6
+
+Başarı sırası:
+  95.2  AA  Zeynep Kaya
+  82.4  BB  Ayşe Yılmaz
+  47.6  FF  Mehmet Demir
+
+Kalanlar:
+  Mehmet Demir
+
+Harf notu dağılımı:
+  AA #
+  BA 
+  BB #
+  CB 
+  CC 
+  DC 
+  DD 
+  FD 
+  FF #
+
+Seçiminiz: 5
+Öğrenci no: 999
+HATA: Öğrenci bulunamadı: 999</pre>
+
+<h2 style="break-before:page">6. Testler</h2>
+<p>Testler <code>&lt;cassert&gt;</code> ile yazılmıştır ve <code>ctest</code> ile çalışır; sekiz test fonksiyonunun hepsi geçmektedir.</p>
+<table><tr><th>Test<th>Sınanan durumlar
+<tr><td>testOgrenci<td>Geçersiz numara ve ad, yalnız numaraya göre eşitlik, yazdırma
+<tr><td>testDegerlendirmeler<td>Üç puan kuralı, sıfırın altına inmeyen ödev, geçersiz puan ve ağırlık
+<tr><td>testDersKaydi<td>Boş kayıt, paylaşılan tanım, 100’ü aşan ağırlıkta kaydın değişmemesi, 82,4 ortalaması
+<tr><td>testHarfNotu<td>Eşik değerleri ve yuvarlama
+<tr><td>testListe<td>Boş, tek ve çok elemanlı liste, taşıma, 500.000 eleman
+<tr><td>testObekVeAlgoritmalar<td>Tekrarlı elemanlar, boş dizi
+<tr><td>testNotDefteri, testOrnekVeri<td>Hatalı işlemler, boş rapor, GANO, rapor ve onur listesi değerleri</table>
+<p>Kod MSVC 19.51 (<code>/W4</code>) ve g++ 13.2 (<code>-Wall -Wextra</code>) ile sıfır uyarıyla derlenmiştir. clang++ UndefinedBehaviorSanitizer ve g++ <code>_GLIBCXX_DEBUG</code> kipinde testler hatasızdır. Ayrılan ve bırakılan bellek sayıları eşittir. AddressSanitizer kullanılan Windows ortamında çalıştırılamamıştır.</p>
+
+<h2>7. Bilinen eksikler</h2>
+<p>Veriler dosyaya kaydedilmez. Girilmiş not değiştirilemez ya da silinemez. Öğrenci arama doğrusaldır. Eski Windows konsollarında klavyeden Türkçe karakter girişi bozulabilir.</p>
+
+<h2>8. İş bölümü</h2>
+<p>Proje tek kişiyle hazırlanmıştır: Rümeysa Kardaş.</p>
+
+<h2>9. Kaynaklar ve YZ kullanımı</h2>
+<p>Kaynaklar: BILB2001 ders föyleri ve dönem projesi belgesi.</p>
+<table><tr><th>Araç<th>Ne için<th>Nasıl doğrulandı
+<tr><td>Claude (Claude Code)<td>Sınıfların, şablonların, menünün ve testlerin yazımı<td>Sekiz test fonksiyonu, iki derleyicide sıfır uyarı, örnek menü oturumu
+<tr><td>Claude (Claude Code)<td>README, UML diyagramı ve bu raporun taslağı<td>Komutlar ve örnek çıktı çalıştırılarak karşılaştırıldı</table>
+</html>
