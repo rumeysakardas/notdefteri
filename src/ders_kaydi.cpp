@@ -1,0 +1,47 @@
+#include "ders_kaydi.hpp"
+
+#include <cmath>
+#include <utility>
+
+#include "hatalar.hpp"
+
+namespace okul {
+
+namespace {
+constexpr double kPay = 0.001;  // 33.3 + 33.3 + 33.4 gibi toplamlar için
+}
+
+DersKaydi::DersKaydi(std::shared_ptr<const DersTanimi> ders)
+    : ders_(std::move(ders)) {
+    if (!ders_) throw GecersizKayit("ders tanımı yok");
+}
+
+DersKaydi& DersKaydi::operator+=(std::unique_ptr<Degerlendirme> d) {
+    // Denetimler eklemeden önce: hata olursa kayıt hiç değişmemiş olur
+    if (!d) throw GecersizNot("değerlendirme boş");
+    if (agirlikToplami() + d->agirlik() > 100 + kPay) {
+        throw AgirlikHatasi("ağırlık toplamı 100'ü aşıyor");
+    }
+    bilesenler_.push_back(std::move(d));  // sahiplik kaba geçer
+    return *this;
+}
+
+double DersKaydi::ortalama() const {
+    double toplam = 0;
+    for (const auto& d : bilesenler_) {
+        toplam += d->puan() * d->agirlik() / 100.0;  // sanal çağrı
+    }
+    return toplam;
+}
+
+double DersKaydi::agirlikToplami() const {
+    double toplam = 0;
+    for (const auto& d : bilesenler_) toplam += d->agirlik();
+    return toplam;
+}
+
+bool DersKaydi::tamMi() const {
+    return std::abs(agirlikToplami() - 100) < kPay;
+}
+
+}  // namespace okul

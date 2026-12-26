@@ -1,0 +1,31 @@
+#pragma once
+#include <memory>
+#include <vector>
+
+#include "degerlendirme.hpp"
+#include "ders_tanimi.hpp"
+
+namespace okul {
+
+// Bir öğrencinin bir dersi: tanımı paylaşır, değerlendirmelere tek başına sahiptir
+class DersKaydi {
+public:
+    explicit DersKaydi(std::shared_ptr<const DersTanimi> ders);
+
+    // Ağırlık toplamı 100'ü aşarsa AgirlikHatasi; kayıt değişmeden kalır
+    DersKaydi& operator+=(std::unique_ptr<Degerlendirme> d);
+
+    const DersTanimi& ders() const { return *ders_; }
+    const std::vector<std::unique_ptr<Degerlendirme>>& bilesenler() const {
+        return bilesenler_;
+    }
+    double ortalama() const;
+    double agirlikToplami() const;
+    bool tamMi() const;  // ağırlık toplamı 100 mü?
+
+private:
+    std::shared_ptr<const DersTanimi> ders_;
+    std::vector<std::unique_ptr<Degerlendirme>> bilesenler_;
+};
+
+}  // namespace okul
