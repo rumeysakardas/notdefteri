@@ -59,8 +59,10 @@ void Karne::yazdir(std::ostream& os) const {
         for (const auto& d : k.bilesenler()) {
             os << "  " << d->tur() << " " << d->ad() << "  %"
                << std::setprecision(0) << d->agirlik() << "  "
-               << std::setprecision(1) << d->puan() << " " << d->aciklama()
-               << "\n";
+               << std::setprecision(1) << d->puan();
+            const std::string ek = d->aciklama();
+            if (!ek.empty()) os << " " << ek;
+            os << "\n";
         }
         if (k.tamMi()) {
             os << "  Ortalama: " << k.ortalama()

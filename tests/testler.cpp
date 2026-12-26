@@ -172,7 +172,7 @@ void testOrnekVeri() {
     NotDefteri defter;
     defter.ornekVeriEkle();
     assert(yakin(defter.karne("202612345").gano(), 3.0));
-    // Mehmet: YG 45.6 -> FF (5 kredi), MAT 76 -> CB (4 kredi): 10 / 9
+    // Mehmet: YG 18 + 8 + 21.6 = 47.6 -> FF (5 kredi), MAT 76 -> CB (4 kredi): 10 / 9
     assert(yakin(defter.karne("202612346").gano(), 10.0 / 9));
     // Zeynep: YG 95.2 -> AA (5), MAT 86.8 -> BA (4): 34 / 9
     assert(yakin(defter.karne("202612347").gano(), 34.0 / 9));
@@ -184,8 +184,8 @@ void testOrnekVeri() {
 
     const DersRaporu rapor = defter.dersRaporu("BILB2001");
     assert(rapor.ogrenciSayisi() == 3 && rapor.eksikSayisi() == 1);
-    assert(yakin(rapor.ortalama(), (82.4 + 45.6 + 95.2) / 3));
-    assert(yakin(rapor.enYuksek(), 95.2) && yakin(rapor.enDusuk(), 45.6));
+    assert(yakin(rapor.ortalama(), (82.4 + 47.6 + 95.2) / 3));
+    assert(yakin(rapor.enYuksek(), 95.2) && yakin(rapor.enDusuk(), 47.6));
     assert(rapor.basariSirasi()[1].ogrenci == "Ayşe Yılmaz");
     assert(rapor.kalanlar().size() == 1);
     assert(rapor.kalanlar()[0].ogrenci == "Mehmet Demir");

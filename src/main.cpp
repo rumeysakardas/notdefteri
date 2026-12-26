@@ -94,7 +94,9 @@ void ogrencileriListele(const okul::NotDefteri& defter) {
 
 void karneGoster(const okul::NotDefteri& defter) {
     const auto no = metinOku("Öğrenci no: ");
-    std::cout << "--- Karne: " << defter.ogrenci(no) << " ---\n";
+    // Önce bul: numara yanlışsa başlık yazılmadan hata fırlar
+    const okul::Ogrenci& ogrenci = defter.ogrenci(no);
+    std::cout << "--- Karne: " << ogrenci << " ---\n";
     defter.karne(no).yazdir(std::cout);
 }
 
