@@ -5,10 +5,16 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <string>
+#include <utility>
+#include <vector>
 
+#include "algoritma.hpp"
 #include "ders_kaydi.hpp"
 #include "harf_notu.hpp"
 #include "hatalar.hpp"
+#include "liste.hpp"
+#include "obek.hpp"
 #include "odev.hpp"
 #include "ogrenci.hpp"
 #include "proje.hpp"
@@ -84,10 +90,60 @@ void testHarfNotu() {
     assert(yakin(katsayi(82.4), 3.0));
 }
 
+int topla(const Liste<int>& liste) {  // const yineleyici
+    int toplam = 0;
+    for (const auto& x : liste) toplam += x;
+    return toplam;
+}
+
+void testListe() {
+    Liste<int> liste;
+    assert(liste.bosMu() && liste.boyut() == 0 && topla(liste) == 0);
+    int& ilk = liste.ekleSona(1);
+    assert(liste.boyut() == 1 && topla(liste) == 1);  // tek eleman
+    liste.ekleSona(2);
+    liste.ekleSona(3);
+    ilk = 10;  // eklemelerden sonra referans hâlâ geçerli
+    std::string sira;
+    for (const auto& x : liste) sira += std::to_string(x) + " ";
+    assert(sira == "10 2 3 ");
+    for (auto& x : liste) x *= 2;
+    assert(topla(liste) == 30);
+
+    Liste<int> yeni = std::move(liste);
+    assert(liste.bosMu() && liste.boyut() == 0 && yeni.boyut() == 3);
+    liste.ekleSona(7);  // taşınmış liste yeniden kullanılabilir
+    assert(topla(liste) == 7 && topla(yeni) == 30);
+    yeni = std::move(liste);
+    assert(topla(yeni) == 7);
+
+    Liste<int> uzun;  // yıkıcı çağrı yığınını taşırmamalı
+    for (int i = 0; i < 500000; ++i) uzun.ekleSona(i);
+    assert(uzun.boyut() == 500000);
+}
+
+void testObekVeAlgoritmalar() {
+    Obek<int> obek;
+    for (int x : {5, 1, 9, 3, 9, 7}) obek.ekle(x);
+    std::vector<int> cikan;
+    while (!obek.bosMu()) cikan.push_back(obek.cikar());
+    assert((cikan == std::vector<int>{9, 9, 7, 5, 3, 1}));
+
+    std::vector<int> v{4, 1, 3};
+    sirala(v, [](int a, int b) { return a < b; });
+    assert((v == std::vector<int>{1, 3, 4}));
+    assert((filtrele(v, [](int x) { return x > 2; }) == std::vector<int>{3, 4}));
+    std::vector<int> bos;
+    sirala(bos, [](int a, int b) { return a < b; });
+    assert(bos.empty());
+}
+
 int main() {
     testOgrenci();
     testDegerlendirmeler();
     testDersKaydi();
     testHarfNotu();
+    testListe();
+    testObekVeAlgoritmalar();
     std::cout << "Tüm testler geçti\n";
 }
