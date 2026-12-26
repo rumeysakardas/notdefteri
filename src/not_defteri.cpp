@@ -12,13 +12,13 @@ void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
     if (!ogrenci.gecerliMi()) {
         throw GecersizKayit("numara 9 rakam olmalı, ad ve soyad boş olmamalı");
     }
-    for (const auto& o : ogrenciler_) {
-        if (o == ogrenci) {
-            throw GecersizKayit("bu numara zaten kayıtlı: " + ogrenci.no());
-        }
+    if (numarayaGore_.bul(ogrenci.no()) != nullptr) {
+        throw GecersizKayit("bu numara zaten kayıtlı: " + ogrenci.no());
     }
-    karneler_.ekleSona(Karne(ogrenci.no()));
-    ogrenciler_.ekleSona(std::move(ogrenci));
+    // Liste düğümleri yer değiştirmediği için adresleri saklamak güvenlidir
+    Karne& karne = karneler_.ekleSona(Karne(ogrenci.no()));
+    const Ogrenci& eklenen = ogrenciler_.ekleSona(std::move(ogrenci));
+    numarayaGore_.ekle(eklenen.no(), Konum{&eklenen, &karne});
 }
 
 std::shared_ptr<const DersTanimi> NotDefteri::dersEkle(std::string kod,
@@ -37,7 +37,7 @@ std::shared_ptr<const DersTanimi> NotDefteri::dersEkle(std::string kod,
 
 DersKaydi& NotDefteri::derseKaydet(const std::string& no,
                                    std::shared_ptr<const DersTanimi> ders) {
-    return karneBul(no).dersEkle(std::move(ders));
+    return bul(no).karne->dersEkle(std::move(ders));
 }
 
 std::shared_ptr<const DersTanimi> NotDefteri::ders(const std::string& kod) const {
@@ -47,29 +47,22 @@ std::shared_ptr<const DersTanimi> NotDefteri::ders(const std::string& kod) const
     throw DersBulunamadi(kod);
 }
 
+const NotDefteri::Konum& NotDefteri::bul(const std::string& no) const {
+    const Konum* konum = numarayaGore_.bul(no);
+    if (konum == nullptr) throw OgrenciBulunamadi(no);
+    return *konum;
+}
+
 const Ogrenci& NotDefteri::ogrenci(const std::string& no) const {
-    for (const auto& o : ogrenciler_) {
-        if (o.no() == no) return o;
-    }
-    throw OgrenciBulunamadi(no);
+    return *bul(no).ogrenci;
 }
 
 const Karne& NotDefteri::karne(const std::string& no) const {
-    for (const auto& k : karneler_) {
-        if (k.ogrenciNo() == no) return k;
-    }
-    throw OgrenciBulunamadi(no);
-}
-
-Karne& NotDefteri::karneBul(const std::string& no) {
-    for (auto& k : karneler_) {
-        if (k.ogrenciNo() == no) return k;
-    }
-    throw OgrenciBulunamadi(no);
+    return *bul(no).karne;
 }
 
 DersKaydi& NotDefteri::kayit(const std::string& no, const std::string& kod) {
-    DersKaydi* bulunan = karneBul(no).bul(kod);
+    DersKaydi* bulunan = bul(no).karne->bul(kod);
     if (bulunan == nullptr) {
         throw GecersizKayit("öğrenci bu derse kayıtlı değil: " + kod);
     }

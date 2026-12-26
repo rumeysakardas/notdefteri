@@ -12,6 +12,7 @@
 #include "algoritma.hpp"
 #include "ders_kaydi.hpp"
 #include "harf_notu.hpp"
+#include "hash_tablosu.hpp"
 #include "hatalar.hpp"
 #include "liste.hpp"
 #include "not_defteri.hpp"
@@ -139,6 +140,16 @@ void testObekVeAlgoritmalar() {
     assert(bos.empty());
 }
 
+void testHashTablosu() {
+    HashTablosu<std::string, int> tablo;
+    assert(tablo.boyut() == 0 && tablo.bul("yok") == nullptr);
+    for (int i = 0; i < 100; ++i) tablo.ekle(std::to_string(i), i);
+    assert(tablo.boyut() == 100 && tablo.kovaSayisi() == 128);  // 8'den büyüdü
+    for (int i = 0; i < 100; ++i) assert(*tablo.bul(std::to_string(i)) == i);
+    tablo.ekle("5", 50);  // aynı anahtar: değer değişir, boyut değişmez
+    assert(*tablo.bul("5") == 50 && tablo.boyut() == 100);
+}
+
 void testNotDefteri() {
     NotDefteri defter;
     assert(defter.ogrenciler().bosMu() && defter.onurListesi(3).empty());
@@ -166,6 +177,13 @@ void testNotDefteri() {
     assert(bos.ogrenciSayisi() == 0 && bos.eksikSayisi() == 1);
     assert(yakin(bos.ortalama(), 0) && yakin(bos.enYuksek(), 0));
     assert(firlatirMi<GecersizKayit>([&] { defter.ornekVeriEkle(); }));
+
+    // Tablo büyürken de her numara doğru öğrenciyi bulur
+    for (int i = 100; i < 200; ++i) {
+        defter.ogrenciEkle(Ogrenci("202600" + std::to_string(i), "Ad", "Soyad"));
+    }
+    assert(defter.ogrenci("202600001").adSoyad() == "Ali Ak");
+    assert(defter.karne("202600157").ogrenciNo() == "202600157");
 }
 
 void testOrnekVeri() {
@@ -208,6 +226,7 @@ int main() {
     testHarfNotu();
     testListe();
     testObekVeAlgoritmalar();
+    testHashTablosu();
     testNotDefteri();
     testOrnekVeri();
     std::cout << "Tüm testler geçti\n";
