@@ -61,3 +61,8 @@ Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken)
 - Girilmiş bir not değiştirilemez ya da silinemez.
 - Öğrenci silinemez.
 - Eski Windows konsollarında klavyeden Türkçe karakter girişi bozulabilir; örnek veri etkilenmez.
+
+## Kaynaklar
+
+- BILB2001 Yazılım Geliştirme I ders föyleri ve dönem projesi belgesi
+- Yapay zekâ kullanım beyanı: `docs/rapor.pdf`, 9. bölüm
