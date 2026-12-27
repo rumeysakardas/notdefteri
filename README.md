@@ -4,7 +4,6 @@ YG I (BILB2001) dönem projesi, Proje 1. Dersleri, öğrencileri ve değerlendir
 ortalama, harf notu ve GANO hesaplayan C++20 konsol uygulaması.
 
 **Ekip:** Rümeysa Kardaş (439221)
-**Demo videosu:** (bağlantı eklenecek)
 
 ## Derleme ve çalıştırma
 
