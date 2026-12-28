@@ -23,6 +23,9 @@ public:
     }
     double ortalama() const;
     double agirlikToplami() const;
+    // Ortalamanın hedefe ulaşması için kalan ağırlıktan alınması gereken puan.
+    // 0'ın altı: hedef garanti. 100'ün üstü: olanaksız. Ders tamsa AgirlikHatasi.
+    double gerekenPuan(double hedef) const;
     bool tamMi() const;  // ağırlık toplamı 100 mü?
 
 private:

@@ -4,25 +4,22 @@
 
 namespace okul {
 
+const std::vector<HarfEsigi>& harfTablosu() {
+    static const std::vector<HarfEsigi> tablo{
+        {90, "AA", 4.0}, {85, "BA", 3.5}, {80, "BB", 3.0},
+        {75, "CB", 2.5}, {70, "CC", 2.0}, {65, "DC", 1.5},
+        {60, "DD", 1.0}, {50, "FD", 0.5}, {0, "FF", 0.0}};
+    return tablo;
+}
+
 namespace {
-struct Esik {
-    double alt;
-    const char* harf;
-    double katsayi;
-};
-
-// Kural tek yerde: eşik değişirse yalnız bu tablo değişir
-constexpr Esik kTablo[] = {{90, "AA", 4.0}, {85, "BA", 3.5}, {80, "BB", 3.0},
-                           {75, "CB", 2.5}, {70, "CC", 2.0}, {65, "DC", 1.5},
-                           {60, "DD", 1.0}, {50, "FD", 0.5}, {0, "FF", 0.0}};
-
-const Esik& esikBul(double ortalama) {
+const HarfEsigi& esikBul(double ortalama) {
     // Bellekte 89.99999999 duran 90, AA alabilsin diye önce yuvarlanır
     const double x = yuvarla(ortalama);
-    for (const auto& e : kTablo) {
+    for (const auto& e : harfTablosu()) {
         if (x >= e.alt) return e;
     }
-    return kTablo[8];
+    return harfTablosu().back();
 }
 }  // namespace
 

@@ -1,11 +1,11 @@
 #include "ders_raporu.hpp"
 
-#include <iomanip>
 #include <ostream>
 #include <utility>
 
 #include "algoritma.hpp"
 #include "harf_notu.hpp"
+#include "tablo.hpp"
 
 namespace okul {
 
@@ -54,8 +54,7 @@ int DersRaporu::harfSayisi(const std::string& harf) const {
 }
 
 void DersRaporu::yazdir(std::ostream& os) const {
-    os << "--- Ders raporu: " << ders_->kod << " " << ders_->ad << " ---\n"
-       << std::fixed << std::setprecision(1);
+    os << "\n--- Ders raporu: " << ders_->kod << " " << ders_->ad << " ---\n";
     if (eksikSayisi_ > 0) {
         os << "Notları tamamlanmamış " << eksikSayisi_
            << " öğrenci hesaba katılmadı.\n";
@@ -64,23 +63,31 @@ void DersRaporu::yazdir(std::ostream& os) const {
         os << "Notları tamamlanmış öğrenci yok.\n";
         return;
     }
-    os << "Ortalama: " << ortalama() << "  En yüksek: " << enYuksek()
-       << "  En düşük: " << enDusuk() << "\n\nBaşarı sırası:\n";
-    for (const auto& s : basariSirasi()) {
-        os << "  " << s.ortalama << "  " << harfNotu(s.ortalama) << "  "
-           << s.ogrenci << "\n";
-    }
-    os << "\nKalanlar:\n";
     const auto kalan = kalanlar();
+    Tablo ozet({"Öğrenci", "Ortalama", "En yüksek", "En düşük", "Geçen", "Kalan"});
+    ozet.satirEkle({std::to_string(ogrenciSayisi()), bicimle(ortalama(), 1),
+                    bicimle(enYuksek(), 1), bicimle(enDusuk(), 1),
+                    std::to_string(ogrenciSayisi() - kalan.size()),
+                    std::to_string(kalan.size())});
+    os << ozet << "\nBaşarı sırası:\n";
+
+    Tablo sira({"Sıra", "Öğrenci", "Ortalama", "Harf"});
+    int no = 1;
+    for (const auto& s : basariSirasi()) {
+        sira.satirEkle({std::to_string(no++), s.ogrenci, bicimle(s.ortalama, 1),
+                        harfNotu(s.ortalama)});
+    }
+    os << sira << "\nKalanlar:\n";
     if (kalan.empty()) os << "  yok\n";
     for (const auto& s : kalan) os << "  " << s.ogrenci << "\n";
 
     os << "\nHarf notu dağılımı:\n";
-    for (const char* harf :
-         {"AA", "BA", "BB", "CB", "CC", "DC", "DD", "FD", "FF"}) {
-        const int adet = harfSayisi(harf);
-        os << "  " << harf << " " << std::string(static_cast<std::size_t>(adet), '#')
-           << "\n";
+    for (const auto& e : harfTablosu()) {
+        const int adet = harfSayisi(e.harf);
+        os << "  " << e.harf << " │";
+        for (int i = 0; i < adet; ++i) os << "███";
+        if (adet > 0) os << " " << adet;
+        os << "\n";
     }
 }
 

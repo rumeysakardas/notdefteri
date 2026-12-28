@@ -126,10 +126,15 @@ void NotDefteri::ornekVeriEkle() {
     }
     const auto yg = dersEkle("BILB2001", "Yazılım Geliştirme I", 5);
     const auto mat = dersEkle("MAT1001", "Matematik I", 4);
+    const auto fiz = dersEkle("FIZ1001", "Fizik I", 4);
     ogrenciEkle(Ogrenci("202612345", "Ayşe", "Yılmaz"));
     ogrenciEkle(Ogrenci("202612346", "Mehmet", "Demir"));
     ogrenciEkle(Ogrenci("202612347", "Zeynep", "Kaya"));
     ogrenciEkle(Ogrenci("202612348", "Can", "Şahin"));
+    ogrenciEkle(Ogrenci("202612349", "Elif", "Çelik"));
+    ogrenciEkle(Ogrenci("202612350", "Burak", "Öztürk"));
+    ogrenciEkle(Ogrenci("202612351", "Selin", "Aydın"));
+    ogrenciEkle(Ogrenci("202612352", "Emre", "Güneş"));
 
     DersKaydi& ayse = derseKaydet("202612345", yg);
     ayse += std::make_unique<Sinav>("Ara Sınav", 40, 78);
@@ -152,7 +157,44 @@ void NotDefteri::ornekVeriEkle() {
     zeynepMat += std::make_unique<Sinav>("Ara Sınav", 40, 85);
     zeynepMat += std::make_unique<Sinav>("Final", 60, 88);
 
-    // Ağırlığı bilerek eksik: karnedeki uyarıyı gösterir
+    DersKaydi& elif = derseKaydet("202612349", yg);
+    elif += std::make_unique<Sinav>("Ara Sınav", 40, 88);
+    elif += std::make_unique<Odev>("Lab Ödevleri", 20, 95, 0);
+    elif += std::make_unique<Proje>("Dönem Projesi", 40, 80, 90);
+    DersKaydi& elifMat = derseKaydet("202612349", mat);
+    elifMat += std::make_unique<Sinav>("Ara Sınav", 40, 75);
+    elifMat += std::make_unique<Sinav>("Final", 60, 82);
+
+    DersKaydi& burak = derseKaydet("202612350", yg);
+    burak += std::make_unique<Sinav>("Ara Sınav", 40, 62);
+    burak += std::make_unique<Odev>("Lab Ödevleri", 20, 80, 2);
+    burak += std::make_unique<Proje>("Dönem Projesi", 40, 70, 75);
+    DersKaydi& burakFiz = derseKaydet("202612350", fiz);
+    burakFiz += std::make_unique<Sinav>("Ara Sınav", 40, 55);
+    burakFiz += std::make_unique<Odev>("Deney Raporu", 20, 75, 0);
+    burakFiz += std::make_unique<Sinav>("Final", 40, 68);
+
+    DersKaydi& selin = derseKaydet("202612351", yg);
+    selin += std::make_unique<Sinav>("Ara Sınav", 40, 72);
+    selin += std::make_unique<Odev>("Lab Ödevleri", 20, 85, 0);
+    selin += std::make_unique<Proje>("Dönem Projesi", 40, 75, 70);
+    DersKaydi& selinMat = derseKaydet("202612351", mat);
+    selinMat += std::make_unique<Sinav>("Ara Sınav", 40, 90);
+    selinMat += std::make_unique<Sinav>("Final", 60, 94);
+    DersKaydi& selinFiz = derseKaydet("202612351", fiz);
+    selinFiz += std::make_unique<Sinav>("Ara Sınav", 40, 80);
+    selinFiz += std::make_unique<Odev>("Deney Raporu", 20, 90, 0);
+    selinFiz += std::make_unique<Sinav>("Final", 40, 84);
+
+    DersKaydi& emre = derseKaydet("202612352", yg);
+    emre += std::make_unique<Sinav>("Ara Sınav", 40, 50);
+    emre += std::make_unique<Odev>("Lab Ödevleri", 20, 60, 1);
+    emre += std::make_unique<Proje>("Dönem Projesi", 40, 55, 60);
+    DersKaydi& emreMat = derseKaydet("202612352", mat);
+    emreMat += std::make_unique<Sinav>("Ara Sınav", 40, 58);
+    emreMat += std::make_unique<Sinav>("Final", 60, 65);
+
+    // Ağırlığı bilerek eksik: karnedeki uyarıyı ve hedef not hesabını gösterir
     derseKaydet("202612348", yg) += std::make_unique<Sinav>("Ara Sınav", 40, 65);
 }
 

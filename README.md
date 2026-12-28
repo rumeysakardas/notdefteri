@@ -29,12 +29,13 @@ ctest --test-dir build --output-on-failure
 
 ## Örnek veri
 
-Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken). Denemek için:
+Menüden `7` seçilince 8 öğrenci ve 3 ders yüklenir (yalnız defter boşken). Denemek için:
 
 - `5`, sonra `202612345`: Ayşe'nin karnesi (ortalama 82.4, BB, GANO 3.00)
 - `5`, sonra `202612348`: ağırlığı tamamlanmamış ders için uyarı
 - `6`, sonra `BILB2001`: ders raporu
 - `8`, sonra `3`: onur listesi
+- `12`, sonra `202612348` ve `BILB2001`: Can'ın her harf notu için finalden alması gereken puan
 
 ## Tamamlanan ek puan maddeleri
 
@@ -55,6 +56,7 @@ Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken)
 
 - Ödevde gecikme günü başına 10 puan kırılır; projede rapor %40, sunum %60'tır.
 - Harf notu ve GANO yalnız ağırlık toplamı 100 olan dersler için hesaplanır.
+- Hedef not: (hedef − şu ana kadarki katkı) × 100 / kalan ağırlık; yukarı yuvarlanır.
 - Ortalaması 60'ın altında olan öğrenci dersten kalmış sayılır.
 
 ## Bilinen eksikler

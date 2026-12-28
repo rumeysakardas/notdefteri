@@ -46,6 +46,12 @@ double DersKaydi::agirlikToplami() const {
     return toplam;
 }
 
+double DersKaydi::gerekenPuan(double hedef) const {
+    if (tamMi()) throw AgirlikHatasi("ders tamamlanmış, kalan ağırlık yok");
+    // hedef = şu ana kadarki katkı + gereken * kalan / 100
+    return (hedef - ortalama()) * 100 / (100 - agirlikToplami());
+}
+
 bool DersKaydi::tamMi() const {
     return std::abs(agirlikToplami() - 100) < kPay;
 }

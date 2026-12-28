@@ -23,6 +23,7 @@
 #include "ogrenci.hpp"
 #include "proje.hpp"
 #include "sinav.hpp"
+#include "tablo.hpp"
 #include "turkce.hpp"
 
 using namespace okul;
@@ -216,23 +217,26 @@ void testOrnekVeri() {
     // Zeynep: YG 95.2 -> AA (5), MAT 86.8 -> BA (4): 34 / 9
     assert(yakin(defter.karne("202612347").gano(), 34.0 / 9));
 
+    // Selin: YG 74.6 -> CC (5), MAT 92.4 -> AA (4), FIZ 83.6 -> BB (4): 38 / 13
+    assert(yakin(defter.karne("202612351").gano(), 38.0 / 13));
+
     const auto onur = defter.onurListesi(2);
     assert(onur.size() == 2);
-    assert(onur[0].second == "Zeynep Kaya" && onur[1].second == "Ayşe Yılmaz");
-    assert(defter.onurListesi(10).size() == 3);  // Can'ın notu tamamlanmadı
+    assert(onur[0].second == "Zeynep Kaya" && onur[1].second == "Elif Çelik");
+    assert(defter.onurListesi(10).size() == 7);  // Can'ın notu tamamlanmadı
 
     const DersRaporu rapor = defter.dersRaporu("BILB2001");
-    assert(rapor.ogrenciSayisi() == 3 && rapor.eksikSayisi() == 1);
-    assert(yakin(rapor.ortalama(), (82.4 + 47.6 + 95.2) / 3));
+    assert(rapor.ogrenciSayisi() == 7 && rapor.eksikSayisi() == 1);
+    assert(yakin(rapor.ortalama(), 507.6 / 7));
     assert(yakin(rapor.enYuksek(), 95.2) && yakin(rapor.enDusuk(), 47.6));
-    assert(rapor.basariSirasi()[1].ogrenci == "Ayşe Yılmaz");
-    assert(rapor.kalanlar().size() == 1);
+    assert(rapor.basariSirasi()[2].ogrenci == "Ayşe Yılmaz");
+    assert(rapor.kalanlar().size() == 2);
     assert(rapor.kalanlar()[0].ogrenci == "Mehmet Demir");
-    assert(rapor.harfSayisi("AA") == 1 && rapor.harfSayisi("CC") == 0);
+    assert(rapor.harfSayisi("AA") == 1 && rapor.harfSayisi("CB") == 0);
 
     std::string soyadlar;
     for (const auto& o : defter.alfabetikListe()) soyadlar += o.soyad() + " ";
-    assert(soyadlar == "Demir Kaya Şahin Yılmaz ");
+    assert(soyadlar == "Aydın Çelik Demir Güneş Kaya Öztürk Şahin Yılmaz ");
     assert(NotDefteri().alfabetikListe().empty());
 
     std::ostringstream cikti;
@@ -283,6 +287,39 @@ void testNotSil() {
     assert(k.bilesenler()[1]->tur() == "Proje");
 }
 
+void testHedefNot() {
+    const auto ders = std::make_shared<const DersTanimi>(DersTanimi{"X", "Deneme", 3});
+    DersKaydi k(ders);
+    assert(yakin(k.gerekenPuan(60), 60));  // hiç not yoksa gereken, hedefin kendisi
+    k += std::make_unique<Sinav>("Ara Sınav", 40, 65);  // katkısı 26
+    assert(yakin(k.gerekenPuan(80), 90));               // (80 - 26) / 0.60
+    assert(k.gerekenPuan(90) > 100);                    // olanaksız
+    assert(k.gerekenPuan(20) < 0);                      // garanti
+    // Hesaplanan puan gerçekten alınırsa hedefe tam ulaşılır
+    k += std::make_unique<Sinav>("Final", 60, k.gerekenPuan(80));
+    assert(harfNotu(k.ortalama()) == "BB");
+    assert(firlatirMi<AgirlikHatasi>([&] { k.gerekenPuan(80); }));  // kalan yok
+}
+
+void testTablo() {
+    assert(genislik("") == 0 && genislik("Ayşe") == 4 && genislik("Öğrenci") == 7);
+    assert(doldur("ş", 3) == "ş  " && doldur("uzun", 2) == "uzun");
+    assert(bicimle(82.44, 1) == "82.4" && bicimle(3, 2) == "3.00");
+
+    Tablo tablo({"Ad", "Not"});
+    tablo.satirEkle({"Ayşe", "82"});
+    tablo.satirEkle({"Can"});  // eksik hücre boş kalır
+    std::ostringstream cikti;
+    cikti << tablo;
+    assert(cikti.str() ==
+           "  ┌──────┬─────┐\n"
+           "  │ Ad   │ Not │\n"
+           "  ├──────┼─────┤\n"
+           "  │ Ayşe │ 82  │\n"
+           "  │ Can  │     │\n"
+           "  └──────┴─────┘\n");
+}
+
 int main() {
     testOgrenci();
     testDegerlendirmeler();
@@ -297,5 +334,7 @@ int main() {
     testOrnekVeri();
     testDosya();
     testNotSil();
+    testHedefNot();
+    testTablo();
     std::cout << "Tüm testler geçti\n";
 }

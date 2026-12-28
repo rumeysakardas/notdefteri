@@ -1,19 +1,21 @@
 // Yalnız menü: girdiyi okur, NotDefteri'yi çağırır, sonucu yazar.
+#include <cmath>
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
-#include <iomanip>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <utility>
 
 #include "dosya.hpp"
+#include "harf_notu.hpp"
 #include "hatalar.hpp"
 #include "not_defteri.hpp"
 #include "odev.hpp"
 #include "proje.hpp"
 #include "sinav.hpp"
+#include "tablo.hpp"
 
 namespace {
 
@@ -95,11 +97,15 @@ std::shared_ptr<const okul::DersTanimi> dersSec(const okul::NotDefteri& defter) 
 }
 
 void notlariYaz(const okul::DersKaydi& kayit) {
+    if (kayit.bilesenler().empty()) return;
+    okul::Tablo tablo({"Sıra", "Tür", "Değerlendirme", "Ağırlık", "Puan"});
     int sira = 1;
     for (const auto& d : kayit.bilesenler()) {
-        std::cout << "  " << sira++ << ". " << d->tur() << " " << d->ad() << "  %"
-                  << d->agirlik() << "  " << d->puan() << "\n";
+        tablo.satirEkle({std::to_string(sira++), d->tur(), d->ad(),
+                         "%" + okul::bicimle(d->agirlik(), 0),
+                         okul::bicimle(d->puan(), 1)});
     }
+    std::cout << tablo;
 }
 
 void ogrenciEkle(okul::NotDefteri& defter) {
@@ -179,17 +185,23 @@ void notSil(okul::NotDefteri& defter) {
     std::cout << "Not silindi.\n";
 }
 
-void ogrencileriListele(const okul::NotDefteri& defter) {
+void sinifListesi(const okul::NotDefteri& defter) {
     if (defter.ogrenciler().bosMu()) {
         std::cout << "Kayıtlı öğrenci yok.\n";
         return;
     }
-    const int sira = sayiOku<int>("Sıra (1 ekleme, 2 soyada göre): ");
-    if (sira == 2) {
-        for (const auto& o : defter.alfabetikListe()) std::cout << o << "\n";
+    okul::Tablo tablo({"No", "Ad soyad", "Ders", "GANO"});
+    const auto ekle = [&](const okul::Ogrenci& o) {
+        const auto& karne = defter.karne(o.no());
+        tablo.satirEkle({o.no(), o.adSoyad(), std::to_string(karne.kayitlar().boyut()),
+                         karne.tamKredi() > 0 ? okul::bicimle(karne.gano(), 2) : "-"});
+    };
+    if (sayiOku<int>("Sıra (1 ekleme, 2 soyada göre): ") == 2) {
+        for (const auto& o : defter.alfabetikListe()) ekle(o);
     } else {
-        for (const auto& o : defter.ogrenciler()) std::cout << o << "\n";
+        for (const auto& o : defter.ogrenciler()) ekle(o);
     }
+    std::cout << tablo;
 }
 
 void karneGoster(const okul::NotDefteri& defter) {
@@ -200,25 +212,71 @@ void karneGoster(const okul::NotDefteri& defter) {
 
 void onurListesi(const okul::NotDefteri& defter) {
     const auto liste = defter.onurListesi(sayiOku<int>("Kaç öğrenci: "));
-    if (liste.empty()) std::cout << "Listelenecek öğrenci yok.\n";
+    if (liste.empty()) {
+        std::cout << "Listelenecek öğrenci yok.\n";
+        return;
+    }
+    okul::Tablo tablo({"Sıra", "Öğrenci", "GANO"});
     int sira = 1;
     for (const auto& [gano, ad] : liste) {
-        std::cout << sira++ << ". " << std::fixed << std::setprecision(2) << gano
-                  << "  " << ad << "\n";
+        tablo.satirEkle({std::to_string(sira++), ad, okul::bicimle(gano, 2)});
     }
+    std::cout << tablo;
+}
+
+// Her harf için kalan ağırlıktan kaç puan alınması gerektiğini gösterir
+void hedefNot(okul::NotDefteri& defter) {
+    dersOlmali(defter);
+    const auto no = ogrenciSec(defter);
+    const okul::DersKaydi& kayit = defter.kayit(no, dersSec(defter)->kod);
+    if (kayit.tamMi()) throw Vazgecildi{"Bu dersin notları tamam, kalan ağırlık yok."};
+
+    std::cout << "\n" << defter.ogrenci(no) << ", " << kayit.ders().kod
+              << "\nŞu ana kadar: " << okul::bicimle(kayit.ortalama(), 1)
+              << " puan. Kalan ağırlık: %"
+              << okul::bicimle(100 - kayit.agirlikToplami(), 0) << "\n";
+    okul::Tablo tablo({"Hedef", "Alt sınır", "Kalandan gereken puan"});
+    for (const auto& e : okul::harfTablosu()) {
+        if (e.alt < okul::kGecmeNotu) break;  // geçer notlar yeterli
+        const double gereken = kayit.gerekenPuan(e.alt);
+        // Yukarı yuvarlanır: 73.33 yerine 73.3 yazılsa hedef kıl payı kaçardı
+        std::string sonuc = okul::bicimle(std::ceil(gereken * 10 - 1e-6) / 10, 1);
+        if (gereken > 100) sonuc = "olanaksız";
+        if (gereken <= 0) sonuc = "garanti";
+        tablo.satirEkle({e.harf, okul::bicimle(e.alt, 0), sonuc});
+    }
+    std::cout << tablo;
 }
 
 void menuyuYaz(const okul::NotDefteri& defter) {
-    std::cout << "\n====== NotDefteri ======  (" << defter.ogrenciler().boyut()
-              << " öğrenci, " << defter.dersler().size() << " ders)\n"
-              << "1) Öğrenci ekle      2) Ders tanımla      3) Derse kaydet\n"
-                 "4) Not gir           5) Karne göster      6) Ders raporu\n"
-                 "7) Örnek veri yükle  8) Onur listesi      9) Öğrencileri listele\n"
-                 "10) Not sil          11) Defteri sıfırla  0) Çıkış\n";
+    const std::string ozet = std::to_string(defter.ogrenciler().boyut()) + " öğrenci, " +
+                             std::to_string(defter.dersler().size()) + " ders";
+    std::cout
+        << "\n  ╔══════════════════════════════════════════════════════════════════╗\n"
+        << "  ║  " << okul::doldur("NotDefteri: Öğrenci Not Yönetim Sistemi", 64) << "║\n"
+        << "  ║  " << okul::doldur(ozet, 64) << "║\n"
+        << "  ╚══════════════════════════════════════════════════════════════════╝\n"
+           "   KAYIT                  NOTLAR                 RAPORLAR\n"
+           "    1) Öğrenci ekle        4) Not gir             5) Karne göster\n"
+           "    2) Ders tanımla       10) Not sil             6) Ders raporu\n"
+           "    3) Derse kaydet       12) Hedef not           8) Onur listesi\n"
+           "                                                  9) Sınıf listesi\n"
+           "   DEFTER\n"
+           "    7) Örnek veri yükle   11) Defteri sıfırla     0) Çıkış\n\n";
     if (defter.ogrenciler().bosMu() && defter.dersler().empty()) {
-        std::cout << "Defter boş. Denemek için 7, kendi verileriniz için sırayla "
+        std::cout << "  Defter boş. Denemek için 7, kendi verileriniz için sırayla "
                      "1, 2 ve 4.\n";
     }
+}
+
+// Sonuç okunabilsin diye Enter beklenir, sonra ekran temizlenir
+void bekleVeTemizle() {
+    metinOku("\nMenüye dönmek için Enter'a basın...");
+#ifdef _WIN32
+    std::system("cls");
+#else
+    std::cout << "\x1b[2J\x1b[H";
+#endif
 }
 
 // Defter kopyalanamaz ve atanamaz; sıfırlamak için yenisi kurulur
@@ -245,9 +303,10 @@ bool islet(std::unique_ptr<okul::NotDefteri>& defter, int secim) {
             std::cout << "Örnek veri yüklendi.\n";
             break;
         case 8: onurListesi(*defter); break;
-        case 9: ogrencileriListele(*defter); break;
+        case 9: sinifListesi(*defter); break;
         case 10: notSil(*defter); break;
         case 11: sifirla(defter); break;
+        case 12: hedefNot(*defter); break;
         default: std::cout << "Menüde böyle bir seçenek yok.\n";
     }
     return true;
@@ -296,8 +355,11 @@ int main() {
         } catch (const okul::DosyaHatasi& hata) {
             std::cout << "UYARI: " << hata.what() << "\n";
         }
-        // Raporların ondalık ayarı sonraki çıktılara taşmasın
-        std::cout << std::defaultfloat << std::setprecision(6);
+        try {
+            if (devam) bekleVeTemizle();
+        } catch (const GirdiBitti&) {
+            devam = false;
+        }
     }
     std::cout << "\nGüle güle.\n";
 }

@@ -11,8 +11,8 @@ tr{break-inside:avoid}</style>
 <p class="meta">Yazılım Geliştirme I (BILB2001), 2026–2027 Güz, Proje 1<br>Rümeysa Kardaş, 439221</p>
 
 <h2>1. Problem ve kapsam</h2>
-<p>Bir dersin notu tek tip puandan oluşmaz: sınavda ham puan geçerlidir, geç teslim edilen ödevden puan kırılır, proje ise rapor ve sunumdan oluşur. NotDefteri her değerlendirmeyi kendi kuralıyla puanlar, ağırlıklı ortalamayı, harf notunu ve kredi ağırlıklı genel ortalamayı (GANO) hesaplar. Uygulama menüyle çalışır, veriler bellekte tutulur.</p>
-<p>Zorunlu gereksinimlerin (Z1–Z8) yanında beş ek madde yapılmıştır: onur listesi (E1), alfabetik sınıf listesi (E2), numaraya göre hızlı arama (E3), hata sınıfları (E4) ve generic algoritmalarla raporlar (E5).</p>
+<p>Bir dersin notu tek tip puandan oluşmaz: sınavda ham puan geçerlidir, geç teslim edilen ödevden puan kırılır, proje ise rapor ve sunumdan oluşur. NotDefteri her değerlendirmeyi kendi kuralıyla puanlar, ağırlıklı ortalamayı, harf notunu ve kredi ağırlıklı genel ortalamayı (GANO) hesaplar. Uygulama menüyle çalışır; veriler bellekte tutulur ve her işlemden sonra bir metin dosyasına kaydedilir.</p>
+<p>Zorunlu gereksinimlerin (Z1–Z8) yanında altı ek madde yapılmıştır: onur listesi (E1), alfabetik sınıf listesi (E2), numaraya göre hızlı arama (E3), hata sınıfları (E4), generic algoritmalarla raporlar (E5) ve dosyaya kaydetme (E6). Belgede istenmeyen bir özellik olarak, eksik notlu bir derste her harf için gereken puanı gösteren hedef not ekranı eklenmiştir.</p>
 
 <h2>2. Sınıf diyagramı</h2>
 <figure><img src="sinif-diyagrami.png"><figcaption>Şekil 1. Sınıflar, kalıtım ve sahiplik ilişkileri.</figcaption></figure>
@@ -34,6 +34,13 @@ tr{break-inside:avoid}</style>
 <h3>Tamamlanmamış dersler</h3>
 <p>Ağırlık toplamı 100 olmayan ders için karnede uyarı verilir; harf notu gösterilmez ve ders GANO’ya katılmaz. Aksi hâlde yalnız ara sınavı girilmiş bir öğrenci dersten kalmış görünürdü.</p>
 
+<h3>Hedef not hesabı</h3>
+<p>Kalan ağırlıktan alınması gereken puan <code>(hedef − katkı) × 100 / kalan ağırlık</code> ile bulunur. Örneğin %40 ağırlıklı sınavdan 65 alan öğrencinin katkısı 26’dır; BB (80) için kalan %60’tan (80 − 26) / 0,60 = 90 alması gerekir. Sonuç 100’ü aşarsa “olanaksız”, sıfırın altındaysa “garanti” yazılır.</p>
+<h3>Dosya biçimi</h3>
+<p>Her satır bir tür etiketiyle başlar (<code>DERS</code>, <code>OGRENCI</code>, <code>KAYIT</code>, <code>SINAV</code>, <code>ODEV</code>, <code>PROJE</code>). Yazarken her değerlendirme sanal <code>yaz()</code> üyesiyle kendi satırını yazar, okurken etiket hangi sınıfın kurulacağını belirler. Kayıt önce geçici dosyaya yazılır; yazma yarıda kalırsa eski kayıt bozulmaz.</p>
+<h3>Ekran çıktısı</h3>
+<p>Tabloları <code>Tablo</code> sınıfı yazar. Sütunlar en uzun hücreye göre genişler. UTF-8’de “ş” iki bayt olduğu için genişlik bayt değil karakter sayılarak bulunur; yoksa Türkçe adlarda çizgiler kayardı.</p>
+
 <h2 style="break-before:page">4. Şablon kap ve yineleyici</h2>
 <p><code>Liste&lt;T&gt;</code> tek bağlı bir listedir. Her düğüm bir sonrakine <code>unique_ptr</code> ile sahiptir. Sahiplik almayan <code>son_</code> işaretçisi sona eklemeyi O(1) yapar.</p>
 <table><tr><th>Üye<th>Karar
@@ -51,50 +58,77 @@ tr{break-inside:avoid}</style>
 <p>Hash tablosu öğrencilere sahip değildir, yalnız liste düğümlerinin adresini tutar. Bu güvenlidir, çünkü <code>Liste</code> elemanlarını taşımaz. <code>NotDefteri</code> kopyalanamaz; kopyanın tablosu asıl defteri gösterirdi. Soyad sıralaması <code>Ogrenci</code> sınıfına dokunmayan bir sarmalayıcı ve serbest <code>operator&lt;</code> ile yapılır. Harfler Türk alfabesindeki sıralarına çevrilerek karşılaştırılır; bayt karşılaştırması “Şahin”i “Yılmaz”dan sonraya koyardı.</p>
 
 <h2>5. Örnek oturum</h2>
-<pre>Seçiminiz: 7
-Örnek veri yüklendi.
+<p>Aşağıdaki çıktılar örnek veri (menü 7) yüklendikten sonra programdan alınmıştır.</p>
+<h3>Karne (menü 5)</h3>
+<pre>--- Karne: Ayşe Yılmaz (202612345) ---
 
-Seçiminiz: 5
-Öğrenci no: 202612345
---- Karne: Ayşe Yılmaz (202612345) ---
 BILB2001 Yazılım Geliştirme I (5 kredi)
-  Sınav Ara Sınav  %40  78.0
-  Ödev Lab Ödevleri  %20  80.0 (ham 90, 1 gün gecikme)
-  Proje Dönem Projesi  %40  88.0
+  ┌───────┬───────────────┬─────────┬──────┬───────┬─────────────────────────┐
+  │ Tür   │ Değerlendirme │ Ağırlık │ Puan │ Katkı │ Açıklama                │
+  ├───────┼───────────────┼─────────┼──────┼───────┼─────────────────────────┤
+  │ Sınav │ Ara Sınav     │ %40     │ 78.0 │ 31.2  │                         │
+  │ Ödev  │ Lab Ödevleri  │ %20     │ 80.0 │ 16.0  │ (ham 90, 1 gün gecikme) │
+  │ Proje │ Dönem Projesi │ %40     │ 88.0 │ 35.2  │                         │
+  └───────┴───────────────┴─────────┴──────┴───────┴─────────────────────────┘
   Ortalama: 82.4  Harf: BB
-GANO: 3.00
 
-Seçiminiz: 6
-Ders kodu: BILB2001
---- Ders raporu: BILB2001 Yazılım Geliştirme I ---
+GANO: 3.00</pre>
+<h3>Ders raporu (menü 6)</h3>
+<pre>--- Ders raporu: BILB2001 Yazılım Geliştirme I ---
 Notları tamamlanmamış 1 öğrenci hesaba katılmadı.
-Ortalama: 75.1  En yüksek: 95.2  En düşük: 47.6
+  ┌─────────┬──────────┬───────────┬──────────┬───────┬───────┐
+  │ Öğrenci │ Ortalama │ En yüksek │ En düşük │ Geçen │ Kalan │
+  ├─────────┼──────────┼───────────┼──────────┼───────┼───────┤
+  │ 7       │ 72.5     │ 95.2      │ 47.6     │ 5     │ 2     │
+  └─────────┴──────────┴───────────┴──────────┴───────┴───────┘
 
 Başarı sırası:
-  95.2  AA  Zeynep Kaya
-  82.4  BB  Ayşe Yılmaz
-  47.6  FF  Mehmet Demir
+  ┌──────┬──────────────┬──────────┬──────┐
+  │ Sıra │ Öğrenci      │ Ortalama │ Harf │
+  ├──────┼──────────────┼──────────┼──────┤
+  │ 1    │ Zeynep Kaya  │ 95.2     │ AA   │
+  │ 2    │ Elif Çelik   │ 88.6     │ BA   │
+  │ 3    │ Ayşe Yılmaz  │ 82.4     │ BB   │
+  │ 4    │ Selin Aydın  │ 74.6     │ CC   │
+  │ 5    │ Burak Öztürk │ 66.0     │ DC   │
+  │ 6    │ Emre Güneş   │ 53.2     │ FD   │
+  │ 7    │ Mehmet Demir │ 47.6     │ FF   │
+  └──────┴──────────────┴──────────┴──────┘
 
 Kalanlar:
   Mehmet Demir
+  Emre Güneş
 
 Harf notu dağılımı:
-  AA #
-  BA 
-  BB #
-  CB 
-  CC 
-  DC 
-  DD 
-  FD 
-  FF #
-
-Seçiminiz: 5
-Öğrenci no: 999
+  AA │███ 1
+  BA │███ 1
+  BB │███ 1
+  CB │
+  CC │███ 1
+  DC │███ 1
+  DD │
+  FD │███ 1
+  FF │███ 1</pre>
+<h3>Hedef not (menü 12)</h3>
+<pre>Can Şahin (202612348), BILB2001
+Şu ana kadar: 26.0 puan. Kalan ağırlık: %60
+  ┌───────┬───────────┬───────────────────────┐
+  │ Hedef │ Alt sınır │ Kalandan gereken puan │
+  ├───────┼───────────┼───────────────────────┤
+  │ AA    │ 90        │ olanaksız             │
+  │ BA    │ 85        │ 98.4                  │
+  │ BB    │ 80        │ 90.0                  │
+  │ CB    │ 75        │ 81.7                  │
+  │ CC    │ 70        │ 73.4                  │
+  │ DC    │ 65        │ 65.0                  │
+  │ DD    │ 60        │ 56.7                  │
+  └───────┴───────────┴───────────────────────┘</pre>
+<h3>Hatalı giriş (menü 5)</h3>
+<pre>Öğrenci (sıra ya da no, 0 vazgeç): 999
 HATA: Öğrenci bulunamadı: 999</pre>
 
-<h2 style="break-before:page">6. Testler</h2>
-<p>Testler <code>&lt;cassert&gt;</code> ile yazılmıştır ve <code>ctest</code> ile çalışır; on bir test fonksiyonunun hepsi geçmektedir.</p>
+<h2>6. Testler</h2>
+<p>Testler <code>&lt;cassert&gt;</code> ile yazılmıştır ve <code>ctest</code> ile çalışır; on beş test fonksiyonunun hepsi geçmektedir.</p>
 <table><tr><th>Test<th>Sınanan durumlar
 <tr><td>testOgrenci<td>Geçersiz numara ve ad, yalnız numaraya göre eşitlik, yazdırma
 <tr><td>testDegerlendirmeler<td>Üç puan kuralı, sıfırın altına inmeyen ödev, geçersiz puan ve ağırlık
@@ -104,11 +138,14 @@ HATA: Öğrenci bulunamadı: 999</pre>
 <tr><td>testObekVeAlgoritmalar<td>Tekrarlı elemanlar, boş dizi
 <tr><td>testHashTablosu<td>Boş tablo, büyüme, aynı anahtar
 <tr><td>testAramaAgaci, testTurkceSira<td>Boş ağaç, eşit elemanlar, ç/c, ı/i, ş/s sırası
-<tr><td>testNotDefteri, testOrnekVeri<td>Hatalı işlemler, boş rapor, GANO, rapor ve onur listesi değerleri</table>
-<p>Kod MSVC 19.51 (<code>/W4</code>) ve g++ 13.2 (<code>-Wall -Wextra</code>) ile sıfır uyarıyla derlenmiştir. clang++ UndefinedBehaviorSanitizer ve g++ <code>_GLIBCXX_DEBUG</code> kipinde testler hatasızdır. Ayrılan ve bırakılan bellek sayıları eşittir. AddressSanitizer kullanılan Windows ortamında çalıştırılamamıştır.</p>
+<tr><td>testNotDefteri, testOrnekVeri<td>Hatalı işlemler, boş rapor, GANO, rapor ve onur listesi değerleri
+<tr><td>testDosya<td>Yazıp geri okuma, tırnaklı metin, boş ve bozuk dosya
+<tr><td>testNotSil, testHedefNot<td>Olmayan notu silme; hedef puan, olanaksız ve garanti durumları, tamamlanmış ders
+<tr><td>testTablo<td>Türkçe karakterli genişlik, eksik hücre, çıktının tamamı</table>
+<p>Kod MSVC 19.51 (<code>/W4</code>) ve g++ 13.2 (<code>-Wall -Wextra</code>) ile sıfır uyarıyla derlenmiştir. g++ <code>_GLIBCXX_DEBUG</code> kipinde testler hatasızdır. Projenin önceki sürümü clang++ UndefinedBehaviorSanitizer ile de denenmiştir. AddressSanitizer kullanılan Windows ortamında çalıştırılamamıştır.</p>
 
 <h2>7. Bilinen eksikler</h2>
-<p>Veriler dosyaya kaydedilmez. Girilmiş not değiştirilemez ya da silinemez. Öğrenci silinemez. Eski Windows konsollarında klavyeden Türkçe karakter girişi bozulabilir.</p>
+<p>Girilmiş not değiştirilemez; silinip yeniden girilir. Öğrenci silinemez. Eski Windows konsollarında klavyeden Türkçe karakter girişi bozulabilir.</p>
 
 <h2>8. İş bölümü</h2>
 <p>Proje tek kişiyle hazırlanmıştır: Rümeysa Kardaş.</p>
@@ -116,6 +153,6 @@ HATA: Öğrenci bulunamadı: 999</pre>
 <h2>9. Kaynaklar ve YZ kullanımı</h2>
 <p>Kaynaklar: BILB2001 ders föyleri ve dönem projesi belgesi.</p>
 <table><tr><th>Araç<th>Ne için<th>Nasıl doğrulandı
-<tr><td>Claude (Claude Code)<td>Sınıfların, şablonların, menünün ve testlerin yazımı<td>On bir test fonksiyonu, iki derleyicide sıfır uyarı, örnek menü oturumu
+<tr><td>Claude (Claude Code)<td>Sınıfların, şablonların, menünün ve testlerin yazımı<td>On beş test fonksiyonu, iki derleyicide sıfır uyarı, örnek menü oturumu
 <tr><td>Claude (Claude Code)<td>README, UML diyagramı ve bu raporun taslağı<td>Komutlar ve örnek çıktı çalıştırılarak karşılaştırıldı</table>
 </html>

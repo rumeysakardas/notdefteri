@@ -1,11 +1,11 @@
 #include "karne.hpp"
 
-#include <iomanip>
 #include <ostream>
 #include <utility>
 
 #include "harf_notu.hpp"
 #include "hatalar.hpp"
+#include "tablo.hpp"
 
 namespace okul {
 
@@ -51,32 +51,30 @@ double Karne::gano() const {
 }
 
 void Karne::yazdir(std::ostream& os) const {
-    os << std::fixed;
     if (kayitlar_.bosMu()) os << "Kayıtlı ders yok.\n";
     for (const auto& k : kayitlar_) {
-        os << k.ders().kod << " " << k.ders().ad << " (" << k.ders().kredi
+        os << "\n" << k.ders().kod << " " << k.ders().ad << " (" << k.ders().kredi
            << " kredi)\n";
+        Tablo tablo({"Tür", "Değerlendirme", "Ağırlık", "Puan", "Katkı", "Açıklama"});
         for (const auto& d : k.bilesenler()) {
-            os << "  " << d->tur() << " " << d->ad() << "  %"
-               << std::setprecision(0) << d->agirlik() << "  "
-               << std::setprecision(1) << d->puan();
-            const std::string ek = d->aciklama();
-            if (!ek.empty()) os << " " << ek;
-            os << "\n";
+            tablo.satirEkle({d->tur(), d->ad(), "%" + bicimle(d->agirlik(), 0),
+                             bicimle(d->puan(), 1),
+                             bicimle(d->puan() * d->agirlik() / 100, 1),
+                             d->aciklama()});
         }
+        os << tablo;
         if (k.tamMi()) {
-            os << "  Ortalama: " << k.ortalama()
+            os << "  Ortalama: " << bicimle(k.ortalama(), 1)
                << "  Harf: " << harfNotu(k.ortalama()) << "\n";
         } else {
-            os << "  UYARI: ağırlık toplamı %" << std::setprecision(0)
-               << k.agirlikToplami() << std::setprecision(1)
+            os << "  UYARI: ağırlık toplamı %" << bicimle(k.agirlikToplami(), 0)
                << ", 100 olmadan harf notu verilmez ve GANO'ya katılmaz.\n";
         }
     }
     if (tamKredi() == 0) {
-        os << "GANO: hesaplanamadı (tamamlanmış ders yok)\n";
+        os << "\nGANO: hesaplanamadı (tamamlanmış ders yok)\n";
     } else {
-        os << "GANO: " << std::setprecision(2) << gano() << "\n";
+        os << "\nGANO: " << bicimle(gano(), 2) << "\n";
     }
 }
 
