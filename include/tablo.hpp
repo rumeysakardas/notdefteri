@@ -6,7 +6,7 @@
 
 namespace okul {
 
-// Konsola çerçeveli tablo yazar. Sütunlar en uzun hücreye göre genişler.
+// Konsola hizalı sütunlar yazar. Sütunlar en uzun hücreye göre genişler.
 class Tablo {
 public:
     explicit Tablo(std::vector<std::string> basliklar);

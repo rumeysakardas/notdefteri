@@ -1,5 +1,8 @@
 #include "not_defteri.hpp"
 
+#include <cmath>
+#include <cstddef>
+
 #include "arama_agaci.hpp"
 #include "hatalar.hpp"
 #include "obek.hpp"
@@ -22,6 +25,26 @@ bool operator<(const SoyadSirasi& a, const SoyadSirasi& b) {
     if (turkceOnce(b.ogrenci->soyad(), a.ogrenci->soyad())) return false;
     return turkceOnce(a.ogrenci->ad(), b.ogrenci->ad());
 }
+
+void planiDenetle(const std::vector<PlanKalemi>& plan) {
+    if (plan.empty()) return;
+    double toplam = 0;
+    for (std::size_t i = 0; i < plan.size(); ++i) {
+        const auto& k = plan[i];
+        if (k.etiket != "SINAV" && k.etiket != "ODEV" && k.etiket != "PROJE") {
+            throw GecersizKayit("bilinmeyen değerlendirme türü: " + k.etiket);
+        }
+        if (k.ad.empty()) throw GecersizKayit("değerlendirme adı boş olamaz");
+        if (!(k.agirlik > 0)) throw AgirlikHatasi("ağırlık 0'dan büyük olmalı");
+        for (std::size_t j = 0; j < i; ++j) {
+            if (plan[j].ad == k.ad) throw GecersizKayit("aynı ad iki kez var: " + k.ad);
+        }
+        toplam += k.agirlik;
+    }
+    if (std::abs(toplam - 100) > 0.001) {
+        throw AgirlikHatasi("plandaki ağırlıkların toplamı 100 olmalı");
+    }
+}
 }  // namespace
 
 void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
@@ -39,15 +62,17 @@ void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
 
 std::shared_ptr<const DersTanimi> NotDefteri::dersEkle(std::string kod,
                                                        std::string ad,
-                                                       int kredi) {
+                                                       int kredi,
+                                                       std::vector<PlanKalemi> plan) {
     if (kod.empty() || ad.empty() || kredi <= 0) {
         throw GecersizKayit("ders kodu ve adı boş, kredi sıfır ya da negatif olamaz");
     }
     for (const auto& d : dersler_) {
         if (d->kod == kod) throw GecersizKayit("bu ders zaten tanımlı: " + kod);
     }
+    planiDenetle(plan);
     dersler_.push_back(std::make_shared<const DersTanimi>(
-        DersTanimi{std::move(kod), std::move(ad), kredi}));
+        DersTanimi{std::move(kod), std::move(ad), kredi, std::move(plan)}));
     return dersler_.back();
 }
 
@@ -124,9 +149,16 @@ void NotDefteri::ornekVeriEkle() {
     if (!ogrenciler_.bosMu() || !dersler_.empty()) {
         throw GecersizKayit("örnek veri yalnız boş deftere yüklenir");
     }
-    const auto yg = dersEkle("BILB2001", "Yazılım Geliştirme I", 5);
-    const auto mat = dersEkle("MAT1001", "Matematik I", 4);
-    const auto fiz = dersEkle("FIZ1001", "Fizik I", 4);
+    const auto yg = dersEkle("BILB2001", "Yazılım Geliştirme I", 5,
+                             {{"SINAV", "Ara Sınav", 40},
+                              {"ODEV", "Lab Ödevleri", 20},
+                              {"PROJE", "Dönem Projesi", 40}});
+    const auto mat = dersEkle("MAT1001", "Matematik I", 4,
+                              {{"SINAV", "Ara Sınav", 40}, {"SINAV", "Final", 60}});
+    const auto fiz = dersEkle("FIZ1001", "Fizik I", 4,
+                              {{"SINAV", "Ara Sınav", 40},
+                               {"ODEV", "Deney Raporu", 20},
+                               {"SINAV", "Final", 40}});
     ogrenciEkle(Ogrenci("202612345", "Ayşe", "Yılmaz"));
     ogrenciEkle(Ogrenci("202612346", "Mehmet", "Demir"));
     ogrenciEkle(Ogrenci("202612347", "Zeynep", "Kaya"));

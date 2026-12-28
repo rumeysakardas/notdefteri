@@ -3,6 +3,7 @@
 #include <cmath>
 #include <utility>
 
+#include "algoritma.hpp"
 #include "hatalar.hpp"
 
 namespace okul {
@@ -50,6 +51,15 @@ double DersKaydi::gerekenPuan(double hedef) const {
     if (tamMi()) throw AgirlikHatasi("ders tamamlanmış, kalan ağırlık yok");
     // hedef = şu ana kadarki katkı + gereken * kalan / 100
     return (hedef - ortalama()) * 100 / (100 - agirlikToplami());
+}
+
+std::vector<PlanKalemi> DersKaydi::eksikler() const {
+    return filtrele(ders_->plan, [this](const PlanKalemi& kalem) {
+        for (const auto& d : bilesenler_) {
+            if (d->ad() == kalem.ad) return false;
+        }
+        return true;
+    });
 }
 
 bool DersKaydi::tamMi() const {

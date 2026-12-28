@@ -9,24 +9,11 @@
 namespace okul {
 
 namespace {
-using Genislikler = std::vector<std::size_t>;
-
-// Yatay çizgi: sol köşe, sütun araları ve sağ köşe farklı karakterlerdir
-void cizgiYaz(std::ostream& os, const Genislikler& genislikler, const char* sol,
-              const char* ara, const char* sag) {
-    os << "  " << sol;
-    for (std::size_t i = 0; i < genislikler.size(); ++i) {
-        if (i > 0) os << ara;
-        for (std::size_t j = 0; j < genislikler[i] + 2; ++j) os << "─";
-    }
-    os << sag << "\n";
-}
-
-void satirYaz(std::ostream& os, const Genislikler& genislikler,
+void satirYaz(std::ostream& os, const std::vector<std::size_t>& genislikler,
               const std::vector<std::string>& hucreler) {
-    os << "  │";
+    os << "  ";
     for (std::size_t i = 0; i < genislikler.size(); ++i) {
-        os << " " << doldur(hucreler[i], genislikler[i]) << " │";
+        os << doldur(hucreler[i], genislikler[i] + 2);  // sütun arası 2 boşluk
     }
     os << "\n";
 }
@@ -40,17 +27,14 @@ void Tablo::satirEkle(std::vector<std::string> hucreler) {
 }
 
 std::ostream& operator<<(std::ostream& os, const Tablo& t) {
-    Genislikler genislikler;
+    std::vector<std::size_t> genislikler;
     for (std::size_t i = 0; i < t.basliklar_.size(); ++i) {
         std::size_t enGenis = genislik(t.basliklar_[i]);
         for (const auto& s : t.satirlar_) enGenis = std::max(enGenis, genislik(s[i]));
         genislikler.push_back(enGenis);
     }
-    cizgiYaz(os, genislikler, "┌", "┬", "┐");
     satirYaz(os, genislikler, t.basliklar_);
-    cizgiYaz(os, genislikler, "├", "┼", "┤");
     for (const auto& s : t.satirlar_) satirYaz(os, genislikler, s);
-    cizgiYaz(os, genislikler, "└", "┴", "┘");
     return os;
 }
 

@@ -22,8 +22,10 @@ public:
     NotDefteri& operator=(const NotDefteri&) = delete;
 
     void ogrenciEkle(Ogrenci ogrenci);
+    // Plan verilirse ağırlıkları toplamı 100 olmalı, adları tekrarlanmamalı
     std::shared_ptr<const DersTanimi> dersEkle(std::string kod, std::string ad,
-                                               int kredi);
+                                               int kredi,
+                                               std::vector<PlanKalemi> plan = {});
     DersKaydi& derseKaydet(const std::string& no,
                            std::shared_ptr<const DersTanimi> ders);
 

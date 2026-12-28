@@ -6,6 +6,8 @@
 #include <sstream>
 #include <string>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 #include "hatalar.hpp"
 #include "odev.hpp"
@@ -50,7 +52,11 @@ void yaz(const NotDefteri& defter, std::ostream& os) {
     os << std::setprecision(std::numeric_limits<double>::max_digits10);
     for (const auto& d : defter.dersler()) {
         os << "DERS " << std::quoted(d->kod) << ' ' << std::quoted(d->ad) << ' '
-           << d->kredi << '\n';
+           << d->kredi;
+        for (const auto& k : d->plan) {
+            os << ' ' << k.etiket << ' ' << std::quoted(k.ad) << ' ' << k.agirlik;
+        }
+        os << '\n';
     }
     for (const auto& o : defter.ogrenciler()) {
         os << "OGRENCI " << std::quoted(o.no()) << ' ' << std::quoted(o.ad()) << ' '
@@ -78,7 +84,14 @@ std::unique_ptr<NotDefteri> oku(std::istream& is) {
             if (etiket == "DERS") {
                 auto kod = metinAlani(alanlar);
                 auto ad = metinAlani(alanlar);
-                defter->dersEkle(std::move(kod), std::move(ad), alan<int>(alanlar));
+                const int kredi = alan<int>(alanlar);
+                std::vector<PlanKalemi> plan;
+                std::string tur;
+                while (alanlar >> tur) {
+                    auto kalemAdi = metinAlani(alanlar);
+                    plan.push_back({tur, std::move(kalemAdi), alan<double>(alanlar)});
+                }
+                defter->dersEkle(std::move(kod), std::move(ad), kredi, std::move(plan));
             } else if (etiket == "OGRENCI") {
                 auto numara = metinAlani(alanlar);
                 auto ad = metinAlani(alanlar);

@@ -1,5 +1,7 @@
 #include "karne.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <ostream>
 #include <utility>
 
@@ -55,17 +57,18 @@ void Karne::yazdir(std::ostream& os) const {
     for (const auto& k : kayitlar_) {
         os << "\n" << k.ders().kod << " " << k.ders().ad << " (" << k.ders().kredi
            << " kredi)\n";
-        Tablo tablo({"Tür", "Değerlendirme", "Ağırlık", "Puan", "Katkı", "Açıklama"});
+        std::size_t en = genislik("Ortalama");  // iki noktalar alt alta gelsin
+        for (const auto& d : k.bilesenler()) en = std::max(en, genislik(d->ad()));
         for (const auto& d : k.bilesenler()) {
-            tablo.satirEkle({d->tur(), d->ad(), "%" + bicimle(d->agirlik(), 0),
-                             bicimle(d->puan(), 1),
-                             bicimle(d->puan() * d->agirlik() / 100, 1),
-                             d->aciklama()});
+            os << "  " << doldur(d->ad(), en) << ": " << bicimle(d->puan(), 1) << "  ("
+               << d->tur() << ", %" << bicimle(d->agirlik(), 0) << ")";
+            const std::string ek = d->aciklama();
+            if (!ek.empty()) os << " " << ek;
+            os << "\n";
         }
-        os << tablo;
         if (k.tamMi()) {
-            os << "  Ortalama: " << bicimle(k.ortalama(), 1)
-               << "  Harf: " << harfNotu(k.ortalama()) << "\n";
+            os << "  " << doldur("Ortalama", en) << ": " << bicimle(k.ortalama(), 1)
+               << "\n  " << doldur("Harf", en) << ": " << harfNotu(k.ortalama()) << "\n";
         } else {
             os << "  UYARI: ağırlık toplamı %" << bicimle(k.agirlikToplami(), 0)
                << ", 100 olmadan harf notu verilmez ve GANO'ya katılmaz.\n";

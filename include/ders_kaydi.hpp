@@ -26,6 +26,8 @@ public:
     // Ortalamanın hedefe ulaşması için kalan ağırlıktan alınması gereken puan.
     // 0'ın altı: hedef garanti. 100'ün üstü: olanaksız. Ders tamsa AgirlikHatasi.
     double gerekenPuan(double hedef) const;
+    // Ders planında olup notu henüz girilmemiş değerlendirmeler
+    std::vector<PlanKalemi> eksikler() const;
     bool tamMi() const;  // ağırlık toplamı 100 mü?
 
 private:

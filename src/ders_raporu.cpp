@@ -64,12 +64,11 @@ void DersRaporu::yazdir(std::ostream& os) const {
         return;
     }
     const auto kalan = kalanlar();
-    Tablo ozet({"Öğrenci", "Ortalama", "En yüksek", "En düşük", "Geçen", "Kalan"});
-    ozet.satirEkle({std::to_string(ogrenciSayisi()), bicimle(ortalama(), 1),
-                    bicimle(enYuksek(), 1), bicimle(enDusuk(), 1),
-                    std::to_string(ogrenciSayisi() - kalan.size()),
-                    std::to_string(kalan.size())});
-    os << ozet << "\nBaşarı sırası:\n";
+    os << "\nOrtalama : " << bicimle(ortalama(), 1)
+       << "\nEn yüksek: " << bicimle(enYuksek(), 1)
+       << "\nEn düşük : " << bicimle(enDusuk(), 1)
+       << "\nGeçen    : " << ogrenciSayisi() - kalan.size()
+       << "\nKalan    : " << kalan.size() << "\n\nBaşarı sırası:\n";
 
     Tablo sira({"Sıra", "Öğrenci", "Ortalama", "Harf"});
     int no = 1;
@@ -84,9 +83,8 @@ void DersRaporu::yazdir(std::ostream& os) const {
     os << "\nHarf notu dağılımı:\n";
     for (const auto& e : harfTablosu()) {
         const int adet = harfSayisi(e.harf);
-        os << "  " << e.harf << " │";
-        for (int i = 0; i < adet; ++i) os << "███";
-        if (adet > 0) os << " " << adet;
+        os << "  " << e.harf << ": ";
+        for (int i = 0; i < adet; ++i) os << "#";
         os << "\n";
     }
 }

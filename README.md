@@ -35,7 +35,15 @@ Menüden `7` seçilince 8 öğrenci ve 3 ders yüklenir (yalnız defter boşken)
 - `5`, sonra `202612348`: ağırlığı tamamlanmamış ders için uyarı
 - `6`, sonra `BILB2001`: ders raporu
 - `8`, sonra `3`: onur listesi
+- `4`, sonra `BILB2001` ve `202612348`: Can'ın eksik ödev ve proje notları peş peşe sorulur
 - `12`, sonra `202612348` ve `BILB2001`: Can'ın her harf notu için finalden alması gereken puan
+
+## Not girişi
+
+Dersin planı (kaç sınav, ödev, proje; adları ve ağırlıkları) ders tanımlanırken (menü 2) bir kez
+girilir, ağırlıkların toplamı 100 olmalıdır. Menü 4'te ders bir kez seçilir; program her öğrencinin
+eksik notlarını sırayla sorar ve menüye dönmeden sıradaki öğrenciye geçer. Silinen bir not (menü 10)
+yeniden eksik sayılır.
 
 ## Tamamlanan ek puan maddeleri
 

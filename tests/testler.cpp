@@ -242,7 +242,7 @@ void testOrnekVeri() {
     std::ostringstream cikti;
     defter.karne("202612345").yazdir(cikti);
     assert(cikti.str().find("(ham 90, 1 gün gecikme)") != std::string::npos);
-    assert(cikti.str().find("Ortalama: 82.4  Harf: BB") != std::string::npos);
+    assert(cikti.str().find("Ortalama     : 82.4\n  Harf         : BB") != std::string::npos);
     assert(cikti.str().find("GANO: 3.00") != std::string::npos);
     std::ostringstream eksik;
     defter.karne("202612348").yazdir(eksik);
@@ -312,12 +312,44 @@ void testTablo() {
     std::ostringstream cikti;
     cikti << tablo;
     assert(cikti.str() ==
-           "  ┌──────┬─────┐\n"
-           "  │ Ad   │ Not │\n"
-           "  ├──────┼─────┤\n"
-           "  │ Ayşe │ 82  │\n"
-           "  │ Can  │     │\n"
-           "  └──────┴─────┘\n");
+           "  Ad    Not  \n"
+           "  Ayşe  82   \n"
+           "  Can        \n");
+}
+
+void testDersPlani() {
+    NotDefteri defter;
+    const std::vector<PlanKalemi> plan{
+        {"SINAV", "Ara Sınav", 30}, {"SINAV", "Final", 50}, {"ODEV", "Ödev", 20}};
+    const auto ders = defter.dersEkle("P1", "Planlı", 3, plan);
+    assert(firlatirMi<AgirlikHatasi>(
+        [&] { defter.dersEkle("P2", "Eksik", 3, {{"SINAV", "Final", 90}}); }));
+    assert(firlatirMi<AgirlikHatasi>([&] {
+        defter.dersEkle("P2", "Eksi", 3, {{"SINAV", "A", 110}, {"SINAV", "B", -10}});
+    }));
+    assert(firlatirMi<GecersizKayit>([&] {
+        defter.dersEkle("P2", "Tekrar", 3, {{"SINAV", "A", 50}, {"ODEV", "A", 50}});
+    }));
+    assert(firlatirMi<GecersizKayit>(
+        [&] { defter.dersEkle("P2", "Tür", 3, {{"QUIZ", "A", 100}}); }));
+    assert(defter.dersler().size() == 1);  // hatalı dersler eklenmedi
+
+    defter.ogrenciEkle(Ogrenci("202600001", "Ali", "Ak"));
+    DersKaydi& k = defter.derseKaydet("202600001", ders);
+    assert(k.eksikler().size() == 3);
+    k += std::make_unique<Sinav>("Final", 50, 70);
+    assert(k.eksikler().size() == 2 && k.eksikler()[1].ad == "Ödev");
+    k.sil(0);  // silinen not yeniden eksik sayılır
+    assert(k.eksikler().size() == 3);
+
+    // Plan dosyadan da aynen döner; plansız eski dosyalar da okunur
+    std::stringstream dosya;
+    yaz(defter, dosya);
+    const auto okunan = oku(dosya)->ders("P1");
+    assert(okunan->plan.size() == 3 && okunan->plan[1].ad == "Final");
+    assert(yakin(okunan->plan[1].agirlik, 50));
+    std::istringstream eski("DERS \"E1\" \"Eski\" 4");
+    assert(oku(eski)->ders("E1")->plan.empty());
 }
 
 int main() {
@@ -336,5 +368,6 @@ int main() {
     testNotSil();
     testHedefNot();
     testTablo();
+    testDersPlani();
     std::cout << "Tüm testler geçti\n";
 }

@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "dosya.hpp"
 #include "harf_notu.hpp"
@@ -57,6 +58,34 @@ int sirayaCevir(const std::string& metin, std::size_t adet) {
     return sira <= static_cast<int>(adet) ? sira : 0;
 }
 
+// Uygun bir değer girilene kadar sorar; hatalı giriş menüye döndürmez
+double araliktaOku(const std::string& soru, double enAz, double enCok) {
+    double deger = sayiOku<double>(soru);
+    while (!(deger >= enAz && deger <= enCok)) {
+        std::cout << enAz << " ile " << enCok << " arasında olmalı.\n";
+        deger = sayiOku<double>(soru);
+    }
+    return deger;
+}
+
+int adetOku(const std::string& soru, int enCok) {
+    int adet = sayiOku<int>(soru);
+    while (adet < 0 || adet > enCok) {
+        std::cout << "0 ile " << enCok << " arasında olmalı.\n";
+        adet = sayiOku<int>(soru);
+    }
+    return adet;
+}
+
+// Her değişiklikten sonra çağrılır: pencere kapatılsa da veri kalır
+void otomatikKaydet(const okul::NotDefteri& defter) {
+    try {
+        okul::kaydet(defter, kDosya);
+    } catch (const okul::DosyaHatasi& hata) {
+        std::cout << "UYARI: " << hata.what() << "\n";
+    }
+}
+
 void dersOlmali(const okul::NotDefteri& defter) {
     if (defter.dersler().empty()) {
         throw Vazgecildi{"Henüz ders yok. Önce 2 ile ders tanımlayın."};
@@ -64,7 +93,8 @@ void dersOlmali(const okul::NotDefteri& defter) {
 }
 
 // Öğrencileri listeler; sıra numarası da öğrenci numarası da kabul edilir
-std::string ogrenciSec(const okul::NotDefteri& defter) {
+std::string ogrenciSec(const okul::NotDefteri& defter,
+                       const std::string& cikisMesaji = "Vazgeçildi.") {
     if (defter.ogrenciler().bosMu()) {
         throw Vazgecildi{"Henüz öğrenci yok. Önce 1 ile öğrenci ekleyin ya da 7 ile "
                          "örnek veri yükleyin."};
@@ -73,8 +103,8 @@ std::string ogrenciSec(const okul::NotDefteri& defter) {
     for (const auto& o : defter.ogrenciler()) {
         std::cout << "  " << sira++ << ". " << o << "\n";
     }
-    const auto cevap = metinOku("Öğrenci (sıra ya da no, 0 vazgeç): ");
-    if (cevap == "0") throw Vazgecildi{};
+    const auto cevap = metinOku("Öğrenci (sıra ya da no, 0 menü): ");
+    if (cevap == "0") throw Vazgecildi{cikisMesaji};
     sira = sirayaCevir(cevap, defter.ogrenciler().boyut());
     for (const auto& o : defter.ogrenciler()) {
         if (--sira == 0) return o.no();
@@ -89,7 +119,7 @@ std::shared_ptr<const okul::DersTanimi> dersSec(const okul::NotDefteri& defter) 
         std::cout << "  " << i + 1 << ". " << dersler[i]->kod << " " << dersler[i]->ad
                   << "\n";
     }
-    const auto cevap = metinOku("Ders (sıra ya da kod, 0 vazgeç): ");
+    const auto cevap = metinOku("Ders (sıra ya da kod, 0 menü): ");
     if (cevap == "0") throw Vazgecildi{};
     const int sira = sirayaCevir(cevap, dersler.size());
     if (sira > 0) return dersler[static_cast<std::size_t>(sira - 1)];
@@ -108,20 +138,68 @@ void notlariYaz(const okul::DersKaydi& kayit) {
     std::cout << tablo;
 }
 
+// Numara boş bırakılana kadar peş peşe öğrenci ekler
 void ogrenciEkle(okul::NotDefteri& defter) {
-    auto no = metinOku("Öğrenci no (9 rakam): ");
-    auto ad = metinOku("Ad: ");
-    auto soyad = metinOku("Soyad: ");
-    defter.ogrenciEkle(okul::Ogrenci(no, std::move(ad), std::move(soyad)));
-    std::cout << "Eklendi: " << defter.ogrenci(no) << "\n";
+    while (true) {
+        auto no = metinOku("\nÖğrenci no (9 rakam, bitirmek için boş Enter): ");
+        if (no.empty()) return;
+        auto ad = metinOku("Ad: ");
+        auto soyad = metinOku("Soyad: ");
+        try {
+            defter.ogrenciEkle(okul::Ogrenci(no, std::move(ad), std::move(soyad)));
+            std::cout << "Eklendi: " << defter.ogrenci(no) << "\n";
+            otomatikKaydet(defter);
+        } catch (const okul::NotDefteriHatasi& hata) {
+            std::cout << "HATA: " << hata.what() << "\n";
+        }
+    }
+}
+
+bool adVarMi(const std::vector<okul::PlanKalemi>& plan, const std::string& ad) {
+    for (const auto& k : plan) {
+        if (k.ad == ad) return true;
+    }
+    return false;
+}
+
+// Bir türden kaç tane olduğunu, sonra her birinin adını ve ağırlığını sorar
+void planaEkle(std::vector<okul::PlanKalemi>& plan, const std::string& etiket,
+               const std::string& tur) {
+    const int adet = adetOku(tur + " sayısı: ", 10);
+    for (int i = 1; i <= adet; ++i) {
+        const std::string varsayilan = adet == 1 ? tur : std::to_string(i) + ". " + tur;
+        auto ad = metinOku("  " + varsayilan + " adı (Enter: " + varsayilan + "): ");
+        if (ad.empty()) ad = varsayilan;
+        while (adVarMi(plan, ad) || ad.empty()) {
+            ad = metinOku("  Bu ad boş ya da kullanılmış, başka bir ad: ");
+        }
+        const double agirlik = araliktaOku("  " + ad + " ağırlığı (%): ", 1, 100);
+        plan.push_back({etiket, std::move(ad), agirlik});
+    }
 }
 
 void dersTanimla(okul::NotDefteri& defter) {
-    auto kod = metinOku("Ders kodu (ör. BILB2001): ");
-    auto ad = metinOku("Ders adı: ");
+    const auto kod = metinOku("Ders kodu (ör. BILB2001): ");
+    for (const auto& d : defter.dersler()) {  // planı boşuna sormamak için
+        if (d->kod == kod) throw Vazgecildi{"Bu ders zaten tanımlı: " + kod};
+    }
+    const auto ad = metinOku("Ders adı: ");
     const int kredi = sayiOku<int>("Kredi: ");
-    const auto ders = defter.dersEkle(std::move(kod), std::move(ad), kredi);
-    std::cout << "Tanımlandı: " << ders->kod << " " << ders->ad << "\n";
+    while (true) {
+        std::cout << "\nDeğerlendirme planı (ağırlıkların toplamı 100 olmalı)\n";
+        std::vector<okul::PlanKalemi> plan;
+        planaEkle(plan, "SINAV", "Sınav");
+        planaEkle(plan, "ODEV", "Ödev");
+        planaEkle(plan, "PROJE", "Proje");
+        if (plan.empty()) throw Vazgecildi{"Plan boş, ders tanımlanmadı."};
+        try {
+            const auto ders = defter.dersEkle(kod, ad, kredi, std::move(plan));
+            std::cout << "Tanımlandı: " << ders->kod << " " << ders->ad << "\n";
+            return;
+        } catch (const okul::AgirlikHatasi& hata) {
+            std::cout << "HATA: " << hata.what() << ". Planı yeniden girin.\n";
+        }
+    }
 }
 
 void derseKaydet(okul::NotDefteri& defter) {
@@ -132,44 +210,61 @@ void derseKaydet(okul::NotDefteri& defter) {
     std::cout << defter.ogrenci(no) << ", " << ders->kod << " dersine kaydedildi.\n";
 }
 
-void notGir(okul::NotDefteri& defter) {
-    dersOlmali(defter);
-    const auto no = ogrenciSec(defter);
-    const auto ders = dersSec(defter);
-    if (defter.karne(no).bul(ders->kod) == nullptr) {
-        std::cout << "Öğrenci bu derse kayıtlı değil.\n";
-        if (sayiOku<int>("Kaydedilsin mi? (1 evet, 0 hayır): ") != 1) throw Vazgecildi{};
-        defter.derseKaydet(no, ders);
+// Türüne göre gereken puanları sorar ve doğru sınıfı kurar
+std::unique_ptr<okul::Degerlendirme> notOku(const okul::PlanKalemi& kalem) {
+    const std::string bas = "  " + kalem.ad;
+    if (kalem.etiket == "SINAV") {
+        const double ham = araliktaOku(bas + ": ", 0, 100);
+        return std::make_unique<okul::Sinav>(kalem.ad, kalem.agirlik, ham);
     }
-    okul::DersKaydi& kayit = defter.kayit(no, ders->kod);
-    if (kayit.tamMi()) {
-        throw Vazgecildi{"Bu dersin notları tamam (%100). Değiştirmek için önce 10 ile "
-                         "not silin."};
+    if (kalem.etiket == "ODEV") {
+        const double ham = araliktaOku(bas + ": ", 0, 100);
+        const int gun = adetOku(bas + ", kaç gün gecikti (yoksa 0): ", 365);
+        return std::make_unique<okul::Odev>(kalem.ad, kalem.agirlik, ham, gun);
     }
-    notlariYaz(kayit);
-    std::cout << "Kalan ağırlık: %" << 100 - kayit.agirlikToplami() << "\n";
+    const double rapor = araliktaOku(bas + ", rapor puanı: ", 0, 100);
+    const double sunum = araliktaOku(bas + ", sunum puanı: ", 0, 100);
+    return std::make_unique<okul::Proje>(kalem.ad, kalem.agirlik, rapor, sunum);
+}
 
-    const int tur = sayiOku<int>("Tür (1 Sınav, 2 Ödev, 3 Proje, 0 vazgeç): ");
-    if (tur == 0) throw Vazgecildi{};
-    if (tur < 1 || tur > 3) throw okul::GecersizNot("tür 1, 2 ya da 3 olmalı");
+// Planı olmayan (eski kayıt dosyasından gelen) derslerde tür ve ağırlık da sorulur
+okul::PlanKalemi kalemOku(double kalanAgirlik) {
+    const int tur = adetOku("Tür (1 Sınav, 2 Ödev, 3 Proje, 0 menü): ", 3);
+    if (tur == 0) throw Vazgecildi{"Not girişi bitti."};
+    const char* const etiketler[] = {"SINAV", "ODEV", "PROJE"};
     auto ad = metinOku("Değerlendirme adı (ör. Ara Sınav): ");
-    const double agirlik = sayiOku<double>("Ağırlık (%): ");
-    std::unique_ptr<okul::Degerlendirme> yeni;
-    if (tur == 1) {
-        const double ham = sayiOku<double>("Puan (0-100): ");
-        yeni = std::make_unique<okul::Sinav>(std::move(ad), agirlik, ham);
-    } else if (tur == 2) {
-        const double ham = sayiOku<double>("Ham puan (0-100): ");
-        const int gun = sayiOku<int>("Gecikme (gün): ");
-        yeni = std::make_unique<okul::Odev>(std::move(ad), agirlik, ham, gun);
-    } else {
-        const double rapor = sayiOku<double>("Rapor puanı (0-100): ");
-        const double sunum = sayiOku<double>("Sunum puanı (0-100): ");
-        yeni = std::make_unique<okul::Proje>(std::move(ad), agirlik, rapor, sunum);
+    return {etiketler[tur - 1], std::move(ad),
+            araliktaOku("Ağırlık (%): ", 0.1, kalanAgirlik)};
+}
+
+// Ders bir kez seçilir; sonra her öğrencinin eksik notları peş peşe sorulur
+void notGir(okul::NotDefteri& defter) {
+    const auto ders = dersSec(defter);
+    while (true) {
+        std::cout << "\n";
+        try {
+            const auto no = ogrenciSec(defter, "Not girişi bitti.");
+            if (defter.karne(no).bul(ders->kod) == nullptr) {
+                defter.derseKaydet(no, ders);
+                std::cout << "Öğrenci " << ders->kod << " dersine kaydedildi.\n";
+            }
+            okul::DersKaydi& kayit = defter.kayit(no, ders->kod);
+            std::cout << "\n" << defter.ogrenci(no) << ", " << ders->kod << "\n";
+            if (kayit.tamMi()) {
+                std::cout << "Notları tamam. Değiştirmek için 10 ile silip yeniden girin.\n";
+                continue;
+            }
+            for (const auto& kalem : kayit.eksikler()) kayit += notOku(kalem);
+            while (!kayit.tamMi()) {
+                kayit += notOku(kalemOku(100 - kayit.agirlikToplami()));
+            }
+            std::cout << "  Ortalama: " << okul::bicimle(kayit.ortalama(), 1)
+                      << "\n  Harf: " << okul::harfNotu(kayit.ortalama()) << "\n";
+            otomatikKaydet(defter);
+        } catch (const okul::NotDefteriHatasi& hata) {
+            std::cout << "HATA: " << hata.what() << "\n";
+        }
     }
-    kayit += std::move(yeni);
-    std::cout << "Not eklendi. Ağırlık toplamı: %" << kayit.agirlikToplami() << "\n";
-    if (!kayit.tamMi()) std::cout << "UYARI: ağırlık toplamı henüz 100 değil.\n";
 }
 
 void notSil(okul::NotDefteri& defter) {
@@ -249,22 +344,24 @@ void hedefNot(okul::NotDefteri& defter) {
 }
 
 void menuyuYaz(const okul::NotDefteri& defter) {
-    const std::string ozet = std::to_string(defter.ogrenciler().boyut()) + " öğrenci, " +
-                             std::to_string(defter.dersler().size()) + " ders";
-    std::cout
-        << "\n  ╔══════════════════════════════════════════════════════════════════╗\n"
-        << "  ║  " << okul::doldur("NotDefteri: Öğrenci Not Yönetim Sistemi", 64) << "║\n"
-        << "  ║  " << okul::doldur(ozet, 64) << "║\n"
-        << "  ╚══════════════════════════════════════════════════════════════════╝\n"
-           "   KAYIT                  NOTLAR                 RAPORLAR\n"
-           "    1) Öğrenci ekle        4) Not gir             5) Karne göster\n"
-           "    2) Ders tanımla       10) Not sil             6) Ders raporu\n"
-           "    3) Derse kaydet       12) Hedef not           8) Onur listesi\n"
-           "                                                  9) Sınıf listesi\n"
-           "   DEFTER\n"
-           "    7) Örnek veri yükle   11) Defteri sıfırla     0) Çıkış\n\n";
+    std::cout << "\n====== NotDefteri ======\n"
+              << defter.ogrenciler().boyut() << " öğrenci, " << defter.dersler().size()
+              << " ders\n\n"
+                 "1) Öğrenci ekle\n"
+                 "2) Ders tanımla\n"
+                 "3) Derse kaydet\n"
+                 "4) Not gir\n"
+                 "5) Karne göster\n"
+                 "6) Ders raporu\n"
+                 "7) Örnek veri yükle\n"
+                 "8) Onur listesi\n"
+                 "9) Sınıf listesi\n"
+                 "10) Not sil\n"
+                 "11) Defteri sıfırla\n"
+                 "12) Hedef not\n"
+                 "0) Çıkış\n\n";
     if (defter.ogrenciler().bosMu() && defter.dersler().empty()) {
-        std::cout << "  Defter boş. Denemek için 7, kendi verileriniz için sırayla "
+        std::cout << "Defter boş. Denemek için 7, kendi verileriniz için sırayla "
                      "1, 2 ve 4.\n";
     }
 }
@@ -349,12 +446,7 @@ int main() {
         } catch (const GirdiBitti&) {
             devam = false;
         }
-        // Her işlemden sonra kaydet: pencere kapatılsa da veri kalır
-        try {
-            okul::kaydet(*defter, kDosya);
-        } catch (const okul::DosyaHatasi& hata) {
-            std::cout << "UYARI: " << hata.what() << "\n";
-        }
+        otomatikKaydet(*defter);
         try {
             if (devam) bekleVeTemizle();
         } catch (const GirdiBitti&) {
