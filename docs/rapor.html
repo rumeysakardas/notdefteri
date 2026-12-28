@@ -12,7 +12,7 @@ tr{break-inside:avoid}</style>
 
 <h2>1. Problem ve kapsam</h2>
 <p>Bir dersin notu tek tip puandan oluşmaz: sınavda ham puan geçerlidir, geç teslim edilen ödevden puan kırılır, proje ise rapor ve sunumdan oluşur. NotDefteri her değerlendirmeyi kendi kuralıyla puanlar, ağırlıklı ortalamayı, harf notunu ve kredi ağırlıklı genel ortalamayı (GANO) hesaplar. Uygulama menüyle çalışır; veriler bellekte tutulur ve her işlemden sonra bir metin dosyasına kaydedilir.</p>
-<p>Zorunlu gereksinimlerin (Z1–Z8) yanında altı ek madde yapılmıştır: onur listesi (E1), alfabetik sınıf listesi (E2), numaraya göre hızlı arama (E3), hata sınıfları (E4), generic algoritmalarla raporlar (E5) ve dosyaya kaydetme (E6). Belgede istenmeyen bir özellik olarak, eksik notlu bir derste her harf için gereken puanı gösteren hedef not ekranı eklenmiştir.</p>
+<p>Zorunlu gereksinimlerin (Z1–Z8) yanında altı ek madde yapılmıştır: onur listesi (E1), alfabetik sınıf listesi (E2), numaraya göre hızlı arama (E3), hata sınıfları (E4), generic algoritmalarla raporlar (E5) ve dosyaya kaydetme (E6). Belgede istenmeyen bir özellik olarak, eksik notlu bir derste her harf için gereken puanı gösteren hedef not ekranı ile yarıyıl ve gereken kredi takibi eklenmiştir.</p>
 
 <h2>2. Sınıf diyagramı</h2>
 <figure><img src="sinif-diyagrami.png"><figcaption>Şekil 1. Sınıflar, kalıtım ve sahiplik ilişkileri.</figcaption></figure>
@@ -34,6 +34,8 @@ tr{break-inside:avoid}</style>
 <h3>Tamamlanmamış dersler</h3>
 <p>Ağırlık toplamı 100 olmayan ders için karnede uyarı verilir; harf notu gösterilmez ve ders GANO’ya katılmaz. Aksi hâlde yalnız ara sınavı girilmiş bir öğrenci dersten kalmış görünürdü.</p>
 
+<h3>Yarıyıl, gereken kredi ve geçici GANO</h3>
+<p>Ödev yalnız kredi ağırlıklı GANO ister. Ancak tek dersin notuyla hesaplanan ortalama kesin GANO gibi görünürse yanıltıcıdır. Bu yüzden öğrenciye ve derse yarıyıl eklenmiştir. Bir yarıyılda gereken kredi ayrı bir sayı olarak girilmez, o yarıyıla tanımlanmış derslerden toplanır; böylece müfredat değişince kendiliğinden güncellenir. Öğrencinin sorumlu olduğu kredilerin hepsi notlanana kadar GANO “geçici” yazılır, öğrenci onur listesine alınmaz ve sonraki yarıyıla geçirilmez. Kalınan dersin kredisi GANO’ya katılır ama kazanılmış sayılmaz.</p>
 <h3>Ders planı</h3>
 <p>Kaç sınav, ödev ve proje olduğu, adları ve ağırlıkları ders tanımlanırken bir kez belirlenir ve <code>DersTanimi</code> içinde tutulur. Tanım <code>shared_ptr</code> ile paylaşıldığı için plan her öğrencide aynıdır. <code>DersKaydi::eksikler()</code> planda olup notu girilmemiş kalemleri <code>filtrele</code> şablonuyla bulur; menü yalnız bunları sorar.</p>
 <h3>Hedef not hesabı</h3>
@@ -63,6 +65,14 @@ tr{break-inside:avoid}</style>
 <p>Aşağıdaki çıktılar örnek veri (menü 7) yüklendikten sonra programdan alınmıştır.</p>
 <h3>Karne (menü 5)</h3>
 <pre>--- Karne: Ayşe Yılmaz (202612345) ---
+2. sınıf Güz (3. yarıyıl)
+
+--- 1. sınıf Güz (1. yarıyıl) ---
+Kayıtlı ders yok.
+
+Dönem kredisi: 0 / 8 notlandı
+
+--- 2. sınıf Güz (3. yarıyıl) ---
 
 BILB2001 Yazılım Geliştirme I (5 kredi)
   Ara Sınav    : 78.0  (Sınav, %40)
@@ -71,7 +81,12 @@ BILB2001 Yazılım Geliştirme I (5 kredi)
   Ortalama     : 82.4
   Harf         : BB
 
-GANO: 3.00</pre>
+Dönem kredisi: 5 / 9 notlandı
+Dönem ortalaması: 3.00
+
+--- Genel ---
+Kazanılan kredi: 5 / 17
+GANO: 3.00 (geçici: gereken 17 kredinin 5 kredisi notlandı)</pre>
 <h3>Ders raporu (menü 6)</h3>
 <pre>--- Ders raporu: BILB2001 Yazılım Geliştirme I ---
 Notları tamamlanmamış 1 öğrenci hesaba katılmadı.
@@ -130,7 +145,7 @@ Harf notu dağılımı:
 HATA: Öğrenci bulunamadı: 999</pre>
 
 <h2>6. Testler</h2>
-<p>Testler <code>&lt;cassert&gt;</code> ile yazılmıştır ve <code>ctest</code> ile çalışır; on altı test fonksiyonunun hepsi geçmektedir.</p>
+<p>Testler <code>&lt;cassert&gt;</code> ile yazılmıştır ve <code>ctest</code> ile çalışır; on yedi test fonksiyonunun hepsi geçmektedir.</p>
 <table><tr><th>Test<th>Sınanan durumlar
 <tr><td>testOgrenci<td>Geçersiz numara ve ad, yalnız numaraya göre eşitlik, yazdırma
 <tr><td>testDegerlendirmeler<td>Üç puan kuralı, sıfırın altına inmeyen ödev, geçersiz puan ve ağırlık
@@ -144,7 +159,8 @@ HATA: Öğrenci bulunamadı: 999</pre>
 <tr><td>testDosya<td>Yazıp geri okuma, tırnaklı metin, boş ve bozuk dosya
 <tr><td>testNotSil, testHedefNot<td>Olmayan notu silme; hedef puan, olanaksız ve garanti durumları, tamamlanmış ders
 <tr><td>testTablo<td>Türkçe karakterli genişlik, eksik hücre, çıktının tamamı
-<tr><td>testDersPlani<td>Toplamı 100 olmayan plan, negatif ağırlık, tekrarlı ad, eksik notlar, dosyadan geri okuma</table>
+<tr><td>testDersPlani<td>Toplamı 100 olmayan plan, negatif ağırlık, tekrarlı ad, eksik notlar, dosyadan geri okuma
+<tr><td>testDonem<td>Geçersiz yarıyıl, üstten ders, geçici ve kesin GANO, kalınan dersin kredisi, yarıyıl ilerletme</table>
 <p>Kod MSVC 19.51 (<code>/W4</code>) ve g++ 13.2 (<code>-Wall -Wextra</code>) ile sıfır uyarıyla derlenmiştir. g++ <code>_GLIBCXX_DEBUG</code> kipinde testler hatasızdır. Projenin önceki sürümü clang++ UndefinedBehaviorSanitizer ile de denenmiştir. AddressSanitizer kullanılan Windows ortamında çalıştırılamamıştır.</p>
 
 <h2>7. Bilinen eksikler</h2>
@@ -156,6 +172,6 @@ HATA: Öğrenci bulunamadı: 999</pre>
 <h2>9. Kaynaklar ve YZ kullanımı</h2>
 <p>Kaynaklar: BILB2001 ders föyleri ve dönem projesi belgesi.</p>
 <table><tr><th>Araç<th>Ne için<th>Nasıl doğrulandı
-<tr><td>Claude (Claude Code)<td>Sınıfların, şablonların, menünün ve testlerin yazımı<td>On altı test fonksiyonu, iki derleyicide sıfır uyarı, örnek menü oturumu
+<tr><td>Claude (Claude Code)<td>Sınıfların, şablonların, menünün ve testlerin yazımı<td>On yedi test fonksiyonu, iki derleyicide sıfır uyarı, örnek menü oturumu
 <tr><td>Claude (Claude Code)<td>README, UML diyagramı ve bu raporun taslağı<td>Komutlar ve örnek çıktı çalıştırılarak karşılaştırıldı</table>
 </html>

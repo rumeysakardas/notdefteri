@@ -25,9 +25,22 @@ public:
     // Plan verilirse ağırlıkları toplamı 100 olmalı, adları tekrarlanmamalı
     std::shared_ptr<const DersTanimi> dersEkle(std::string kod, std::string ad,
                                                int kredi,
-                                               std::vector<PlanKalemi> plan = {});
+                                               std::vector<PlanKalemi> plan = {},
+                                               int yariyil = 1);
+    // Üst yarıyıldan ders alınamaz; alttan ders alınabilir
     DersKaydi& derseKaydet(const std::string& no,
                            std::shared_ptr<const DersTanimi> ders);
+
+    // Öğrencinin yarıyılındaki, henüz almadığı tüm dersler; eklenen ders sayısı
+    int donemDerslerineKaydet(const std::string& no);
+    // Bulunduğu yarıyılın tüm notları tamamsa öğrenciyi sonraki yarıyıla geçirir
+    void yariyilIlerlet(const std::string& no);
+
+    // O yarıyılda okutulan derslerin toplam kredisi
+    int gerekenKredi(int yariyil) const;
+    // 1. yarıyıldan öğrencinin yarıyılına kadar
+    std::vector<DonemOzeti> donemler(const std::string& no) const;
+    bool ganoKesinMi(const std::string& no) const;  // gereken her kredi notlandı mı?
 
     std::shared_ptr<const DersTanimi> ders(const std::string& kod) const;
     const Ogrenci& ogrenci(const std::string& no) const;
@@ -39,7 +52,7 @@ public:
     }
 
     DersRaporu dersRaporu(const std::string& kod) const;
-    // GANO'su en yüksek n öğrenci: (GANO, ad soyad)
+    // GANO'su kesinleşmiş öğrencilerden en yüksek n tanesi: (GANO, ad soyad)
     std::vector<std::pair<double, std::string>> onurListesi(int n) const;
 
     // Soyada, sonra ada göre Türk alfabesiyle sıralı
@@ -50,7 +63,7 @@ public:
 private:
     // Bir öğrencinin iki listedeki yeri. Gözlemcidir; sahip olan listelerdir.
     struct Konum {
-        const Ogrenci* ogrenci;
+        Ogrenci* ogrenci;
         Karne* karne;
     };
     const Konum& bul(const std::string& no) const;  // yoksa OgrenciBulunamadi

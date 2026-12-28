@@ -29,14 +29,23 @@ ctest --test-dir build --output-on-failure
 
 ## Örnek veri
 
-Menüden `7` seçilince 8 öğrenci ve 3 ders yüklenir (yalnız defter boşken). Denemek için:
+Menüden `7` seçilince 9 öğrenci ve 4 ders yüklenir (yalnız defter boşken). Denemek için:
 
-- `5`, sonra `202612345`: Ayşe'nin karnesi (ortalama 82.4, BB, GANO 3.00)
+- `5`, sonra `202612345`: Ayşe'nin karnesi (ortalama 82.4, BB; GANO 3.00, geçici)
+- `5`, sonra `202612351`: iki yarıyılı da tamamlanmış Selin'in karnesi (GANO 2.82)
+- `13`, sonra `202612353`: Ece'yi 2. yarıyıla geçirir; Ayşe'de ise notları eksik olduğu için reddeder
 - `5`, sonra `202612348`: ağırlığı tamamlanmamış ders için uyarı
 - `6`, sonra `BILB2001`: ders raporu
 - `8`, sonra `3`: onur listesi
 - `4`, sonra `BILB2001` ve `202612348`: Can'ın eksik ödev ve proje notları peş peşe sorulur
 - `12`, sonra `202612348` ve `BILB2001`: Can'ın her harf notu için finalden alması gereken puan
+
+## Yarıyıl ve kredi
+
+Her öğrencinin ve her dersin bir yarıyılı vardır (1-8). Bir yarıyılda alınması gereken kredi, o
+yarıyıla tanımlanmış derslerin kredi toplamıdır. Öğrenci 1. yarıyıldan bulunduğu yarıyıla kadarki
+derslerden sorumludur. Bu kredilerin hepsi notlanmadan GANO "geçici" yazılır ve öğrenci onur
+listesine girmez. Üst yarıyıldan ders alınamaz, alttan alınabilir.
 
 ## Not girişi
 

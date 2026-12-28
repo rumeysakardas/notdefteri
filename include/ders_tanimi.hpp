@@ -17,6 +17,7 @@ struct DersTanimi {
     std::string ad;
     int kredi = 0;
     std::vector<PlanKalemi> plan{};  // boşsa notlar serbestçe girilir
+    int yariyil = 1;                // müfredatta okutulduğu yarıyıl
 };
 
 }  // namespace okul

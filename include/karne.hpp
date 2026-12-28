@@ -2,8 +2,10 @@
 #include <iosfwd>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "ders_kaydi.hpp"
+#include "donem.hpp"
 #include "liste.hpp"
 
 namespace okul {
@@ -23,7 +25,10 @@ public:
     // Yalnız ağırlığı 100'e tamamlanmış dersler hesaba katılır
     int tamKredi() const;
     double gano() const;  // tamKredi() 0 ise 0
-    void yazdir(std::ostream& os) const;
+    // Bir yarıyılın dersleri; gereken krediyi müfredatı bilen NotDefteri verir
+    DonemOzeti donemOzeti(int yariyil, int gerekenKredi) const;
+    // Dersleri verilen dönemlere göre gruplayarak yazar
+    void yazdir(std::ostream& os, const std::vector<DonemOzeti>& donemler) const;
 
 private:
     std::string ogrenciNo_;

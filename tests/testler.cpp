@@ -12,6 +12,7 @@
 #include "algoritma.hpp"
 #include "arama_agaci.hpp"
 #include "ders_kaydi.hpp"
+#include "donem.hpp"
 #include "dosya.hpp"
 #include "harf_notu.hpp"
 #include "hash_tablosu.hpp"
@@ -214,16 +215,18 @@ void testOrnekVeri() {
     assert(yakin(defter.karne("202612345").gano(), 3.0));
     // Mehmet: YG 18 + 8 + 21.6 = 47.6 -> FF (5 kredi), MAT 76 -> CB (4 kredi): 10 / 9
     assert(yakin(defter.karne("202612346").gano(), 10.0 / 9));
-    // Zeynep: YG 95.2 -> AA (5), MAT 86.8 -> BA (4): 34 / 9
-    assert(yakin(defter.karne("202612347").gano(), 34.0 / 9));
+    // Zeynep: YG 95.2 -> AA (5), MAT 86.8 -> BA (4): 34 puan
+    // FIZ 91.8 -> AA (4), AYR 91.6 -> AA (4): (34 + 32) / 17
+    assert(yakin(defter.karne("202612347").gano(), 66.0 / 17));
 
-    // Selin: YG 74.6 -> CC (5), MAT 92.4 -> AA (4), FIZ 83.6 -> BB (4): 38 / 13
-    assert(yakin(defter.karne("202612351").gano(), 38.0 / 13));
+    // Selin: YG 74.6 -> CC (5), MAT 92.4 -> AA (4), FIZ 83.6 -> BB (4),
+    // AYR 77.2 -> CB (4): (10 + 16 + 12 + 10) / 17
+    assert(yakin(defter.karne("202612351").gano(), 48.0 / 17));
 
     const auto onur = defter.onurListesi(2);
     assert(onur.size() == 2);
     assert(onur[0].second == "Zeynep Kaya" && onur[1].second == "Elif Çelik");
-    assert(defter.onurListesi(10).size() == 7);  // Can'ın notu tamamlanmadı
+    assert(defter.onurListesi(10).size() == 5);  // yalnız GANO'su kesinleşenler
 
     const DersRaporu rapor = defter.dersRaporu("BILB2001");
     assert(rapor.ogrenciSayisi() == 7 && rapor.eksikSayisi() == 1);
@@ -236,16 +239,16 @@ void testOrnekVeri() {
 
     std::string soyadlar;
     for (const auto& o : defter.alfabetikListe()) soyadlar += o.soyad() + " ";
-    assert(soyadlar == "Aydın Çelik Demir Güneş Kaya Öztürk Şahin Yılmaz ");
+    assert(soyadlar == "Arslan Aydın Çelik Demir Güneş Kaya Öztürk Şahin Yılmaz ");
     assert(NotDefteri().alfabetikListe().empty());
 
     std::ostringstream cikti;
-    defter.karne("202612345").yazdir(cikti);
+    defter.karne("202612345").yazdir(cikti, defter.donemler("202612345"));
     assert(cikti.str().find("(ham 90, 1 gün gecikme)") != std::string::npos);
     assert(cikti.str().find("Ortalama     : 82.4\n  Harf         : BB") != std::string::npos);
-    assert(cikti.str().find("GANO: 3.00") != std::string::npos);
+    assert(cikti.str().find("GANO: 3.00 (geçici: gereken 17 kredinin 5") != std::string::npos);
     std::ostringstream eksik;
-    defter.karne("202612348").yazdir(eksik);
+    defter.karne("202612348").yazdir(eksik, defter.donemler("202612348"));
     assert(eksik.str().find("UYARI") != std::string::npos);
 }
 
@@ -352,6 +355,54 @@ void testDersPlani() {
     assert(oku(eski)->ders("E1")->plan.empty());
 }
 
+void testDonem() {
+    assert(yariyilAdi(1) == "1. sınıf Güz (1. yarıyıl)");
+    assert(yariyilAdi(8) == "4. sınıf Bahar (8. yarıyıl)");
+    assert(!Ogrenci("202600001", "Ali", "Ak", 0).gecerliMi());
+    assert(!Ogrenci("202600001", "Ali", "Ak", 9).gecerliMi());
+
+    NotDefteri defter;
+    const auto a = defter.dersEkle("A1", "Bir", 6, {}, 1);
+    const auto b = defter.dersEkle("B1", "İki", 4, {}, 1);
+    const auto c = defter.dersEkle("C2", "Üç", 5, {}, 2);
+    assert(firlatirMi<GecersizKayit>([&] { defter.dersEkle("D", "Dört", 3, {}, 9); }));
+    assert(defter.gerekenKredi(1) == 10 && defter.gerekenKredi(3) == 0);
+
+    const std::string no = "202600001";
+    defter.ogrenciEkle(Ogrenci(no, "Ali", "Ak"));
+    assert(firlatirMi<GecersizKayit>([&] { defter.derseKaydet(no, c); }));  // üstten
+    assert(defter.donemDerslerineKaydet(no) == 2);
+    assert(defter.donemDerslerineKaydet(no) == 0);  // ikinci kez eklenmez
+
+    // Tek ders notlu: GANO hesaplanır ama kesin değildir
+    defter.kayit(no, "A1") += std::make_unique<Sinav>("Final", 100, 92);
+    assert(yakin(defter.karne(no).gano(), 4.0) && !defter.ganoKesinMi(no));
+    assert(defter.onurListesi(5).empty());
+    assert(firlatirMi<GecersizKayit>([&] { defter.yariyilIlerlet(no); }));
+
+    // İkinci dersten kalır: kredi notlanır ama kazanılmaz
+    defter.kayit(no, "B1") += std::make_unique<Sinav>("Final", 100, 40);
+    const DonemOzeti ilk = defter.donemler(no).at(0);
+    assert(ilk.gereken == 10 && ilk.notlanan == 10 && ilk.kazanilan == 6);
+    assert(yakin(ilk.ortalama, 2.4));  // (4 * 6 + 0 * 4) / 10
+    assert(defter.ganoKesinMi(no) && defter.onurListesi(5).size() == 1);
+
+    // Yeni yarıyılda gereken kredi artar, GANO yeniden geçici olur
+    defter.yariyilIlerlet(no);
+    assert(defter.ogrenci(no).yariyil() == 2 && !defter.ganoKesinMi(no));
+    defter.derseKaydet(no, c) += std::make_unique<Sinav>("Final", 100, 80);
+    assert(yakin(defter.donemler(no).at(1).ortalama, 3.0));
+    assert(yakin(defter.karne(no).gano(), 39.0 / 15));  // (24 + 0 + 15) / 15
+
+    // Yarıyıllar dosyadan geri gelir; eski dosyada yoksa 1 sayılır
+    std::stringstream dosya;
+    yaz(defter, dosya);
+    const auto okunan = oku(dosya);
+    assert(okunan->ogrenci(no).yariyil() == 2 && okunan->ders("C2")->yariyil == 2);
+    std::istringstream eski("OGRENCI \"202600002\" \"Veli\" \"Kara\"");
+    assert(oku(eski)->ogrenci("202600002").yariyil() == 1);
+}
+
 int main() {
     testOgrenci();
     testDegerlendirmeler();
@@ -369,5 +420,6 @@ int main() {
     testHedefNot();
     testTablo();
     testDersPlani();
+    testDonem();
     std::cout << "Tüm testler geçti\n";
 }

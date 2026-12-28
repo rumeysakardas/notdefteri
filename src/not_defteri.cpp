@@ -49,36 +49,97 @@ void planiDenetle(const std::vector<PlanKalemi>& plan) {
 
 void NotDefteri::ogrenciEkle(Ogrenci ogrenci) {
     if (!ogrenci.gecerliMi()) {
-        throw GecersizKayit("numara 9 rakam olmalı, ad ve soyad boş olmamalı");
+        throw GecersizKayit(
+            "numara 9 rakam, yarıyıl 1-8 olmalı, ad ve soyad boş olmamalı");
     }
     if (numarayaGore_.bul(ogrenci.no()) != nullptr) {
         throw GecersizKayit("bu numara zaten kayıtlı: " + ogrenci.no());
     }
     // Liste düğümleri yer değiştirmediği için adresleri saklamak güvenlidir
     Karne& karne = karneler_.ekleSona(Karne(ogrenci.no()));
-    const Ogrenci& eklenen = ogrenciler_.ekleSona(std::move(ogrenci));
+    Ogrenci& eklenen = ogrenciler_.ekleSona(std::move(ogrenci));
     numarayaGore_.ekle(eklenen.no(), Konum{&eklenen, &karne});
 }
 
 std::shared_ptr<const DersTanimi> NotDefteri::dersEkle(std::string kod,
                                                        std::string ad,
                                                        int kredi,
-                                                       std::vector<PlanKalemi> plan) {
+                                                       std::vector<PlanKalemi> plan,
+                                                       int yariyil) {
     if (kod.empty() || ad.empty() || kredi <= 0) {
         throw GecersizKayit("ders kodu ve adı boş, kredi sıfır ya da negatif olamaz");
     }
     for (const auto& d : dersler_) {
         if (d->kod == kod) throw GecersizKayit("bu ders zaten tanımlı: " + kod);
     }
+    if (!yariyilGecerliMi(yariyil)) throw GecersizKayit("yarıyıl 1-8 olmalı");
     planiDenetle(plan);
     dersler_.push_back(std::make_shared<const DersTanimi>(
-        DersTanimi{std::move(kod), std::move(ad), kredi, std::move(plan)}));
+        DersTanimi{std::move(kod), std::move(ad), kredi, std::move(plan), yariyil}));
     return dersler_.back();
 }
 
 DersKaydi& NotDefteri::derseKaydet(const std::string& no,
                                    std::shared_ptr<const DersTanimi> ders) {
-    return bul(no).karne->dersEkle(std::move(ders));
+    const Konum& konum = bul(no);
+    if (ders && ders->yariyil > konum.ogrenci->yariyil()) {
+        throw GecersizKayit("üst yarıyıldan ders alınamaz: " + ders->kod + ", " +
+                            yariyilAdi(ders->yariyil));
+    }
+    return konum.karne->dersEkle(std::move(ders));
+}
+
+int NotDefteri::donemDerslerineKaydet(const std::string& no) {
+    const Konum& konum = bul(no);
+    int adet = 0;
+    for (const auto& d : dersler_) {
+        if (d->yariyil != konum.ogrenci->yariyil()) continue;
+        if (konum.karne->bul(d->kod) != nullptr) continue;  // zaten kayıtlı
+        konum.karne->dersEkle(d);
+        ++adet;
+    }
+    return adet;
+}
+
+void NotDefteri::yariyilIlerlet(const std::string& no) {
+    const Konum& konum = bul(no);
+    const int simdiki = konum.ogrenci->yariyil();
+    if (simdiki == kSonYariyil) throw GecersizKayit("öğrenci son yarıyılda");
+    const int gereken = gerekenKredi(simdiki);
+    const DonemOzeti ozet = konum.karne->donemOzeti(simdiki, gereken);
+    if (gereken == 0 || ozet.notlanan < gereken) {
+        throw GecersizKayit("yarıyılın notları tamamlanmadı: " +
+                            std::to_string(ozet.notlanan) + " / " +
+                            std::to_string(gereken) + " kredi");
+    }
+    konum.ogrenci->yariyilIlerlet();
+}
+
+int NotDefteri::gerekenKredi(int yariyil) const {
+    int toplam = 0;
+    for (const auto& d : dersler_) {
+        if (d->yariyil == yariyil) toplam += d->kredi;
+    }
+    return toplam;
+}
+
+std::vector<DonemOzeti> NotDefteri::donemler(const std::string& no) const {
+    const Konum& konum = bul(no);
+    std::vector<DonemOzeti> sonuc;
+    for (int y = 1; y <= konum.ogrenci->yariyil(); ++y) {
+        const int gereken = gerekenKredi(y);
+        if (gereken == 0) continue;  // müfredatta dersi olmayan yarıyıl
+        sonuc.push_back(konum.karne->donemOzeti(y, gereken));
+    }
+    return sonuc;
+}
+
+bool NotDefteri::ganoKesinMi(const std::string& no) const {
+    const auto liste = donemler(no);
+    for (const auto& d : liste) {
+        if (d.notlanan < d.gereken) return false;
+    }
+    return !liste.empty();
 }
 
 std::shared_ptr<const DersTanimi> NotDefteri::ders(const std::string& kod) const {
@@ -127,8 +188,8 @@ DersRaporu NotDefteri::dersRaporu(const std::string& kod) const {
 std::vector<std::pair<double, std::string>> NotDefteri::onurListesi(int n) const {
     Obek<std::pair<double, std::string>> obek;  // önce GANO'ya göre karşılaştırır
     for (const auto& o : ogrenciler_) {
-        const Karne& k = karne(o.no());
-        if (k.tamKredi() > 0) obek.ekle({k.gano(), o.adSoyad()});
+        // Tek dersle hesaplanmış ortalama, tüm derslerini alanla yarışmasın
+        if (ganoKesinMi(o.no())) obek.ekle({karne(o.no()).gano(), o.adSoyad()});
     }
     std::vector<std::pair<double, std::string>> sonuc;
     while (!obek.bosMu() && static_cast<int>(sonuc.size()) < n) {
@@ -152,21 +213,25 @@ void NotDefteri::ornekVeriEkle() {
     const auto yg = dersEkle("BILB2001", "Yazılım Geliştirme I", 5,
                              {{"SINAV", "Ara Sınav", 40},
                               {"ODEV", "Lab Ödevleri", 20},
-                              {"PROJE", "Dönem Projesi", 40}});
+                              {"PROJE", "Dönem Projesi", 40}},
+                             3);
+    const auto ayrik = dersEkle("BILB2003", "Ayrık Matematik", 4,
+                                {{"SINAV", "Ara Sınav", 40}, {"SINAV", "Final", 60}}, 3);
     const auto mat = dersEkle("MAT1001", "Matematik I", 4,
                               {{"SINAV", "Ara Sınav", 40}, {"SINAV", "Final", 60}});
     const auto fiz = dersEkle("FIZ1001", "Fizik I", 4,
                               {{"SINAV", "Ara Sınav", 40},
                                {"ODEV", "Deney Raporu", 20},
                                {"SINAV", "Final", 40}});
-    ogrenciEkle(Ogrenci("202612345", "Ayşe", "Yılmaz"));
-    ogrenciEkle(Ogrenci("202612346", "Mehmet", "Demir"));
-    ogrenciEkle(Ogrenci("202612347", "Zeynep", "Kaya"));
-    ogrenciEkle(Ogrenci("202612348", "Can", "Şahin"));
-    ogrenciEkle(Ogrenci("202612349", "Elif", "Çelik"));
-    ogrenciEkle(Ogrenci("202612350", "Burak", "Öztürk"));
-    ogrenciEkle(Ogrenci("202612351", "Selin", "Aydın"));
-    ogrenciEkle(Ogrenci("202612352", "Emre", "Güneş"));
+    ogrenciEkle(Ogrenci("202612345", "Ayşe", "Yılmaz", 3));
+    ogrenciEkle(Ogrenci("202612346", "Mehmet", "Demir", 3));
+    ogrenciEkle(Ogrenci("202612347", "Zeynep", "Kaya", 3));
+    ogrenciEkle(Ogrenci("202612348", "Can", "Şahin", 3));
+    ogrenciEkle(Ogrenci("202612349", "Elif", "Çelik", 3));
+    ogrenciEkle(Ogrenci("202612350", "Burak", "Öztürk", 3));
+    ogrenciEkle(Ogrenci("202612351", "Selin", "Aydın", 3));
+    ogrenciEkle(Ogrenci("202612352", "Emre", "Güneş", 3));
+    ogrenciEkle(Ogrenci("202612353", "Ece", "Arslan", 1));
 
     DersKaydi& ayse = derseKaydet("202612345", yg);
     ayse += std::make_unique<Sinav>("Ara Sınav", 40, 78);
@@ -225,6 +290,40 @@ void NotDefteri::ornekVeriEkle() {
     DersKaydi& emreMat = derseKaydet("202612352", mat);
     emreMat += std::make_unique<Sinav>("Ara Sınav", 40, 58);
     emreMat += std::make_unique<Sinav>("Final", 60, 65);
+
+    // 3. yarıyıldaki dört öğrencinin bütün dersleri tamam: GANO'ları kesin
+    DersKaydi& zeynepFiz = derseKaydet("202612347", fiz);
+    zeynepFiz += std::make_unique<Sinav>("Ara Sınav", 40, 90);
+    zeynepFiz += std::make_unique<Odev>("Deney Raporu", 20, 95, 0);
+    zeynepFiz += std::make_unique<Sinav>("Final", 40, 92);
+    DersKaydi& zeynepAyrik = derseKaydet("202612347", ayrik);
+    zeynepAyrik += std::make_unique<Sinav>("Ara Sınav", 40, 88);
+    zeynepAyrik += std::make_unique<Sinav>("Final", 60, 94);
+    DersKaydi& elifFiz = derseKaydet("202612349", fiz);
+    elifFiz += std::make_unique<Sinav>("Ara Sınav", 40, 78);
+    elifFiz += std::make_unique<Odev>("Deney Raporu", 20, 85, 0);
+    elifFiz += std::make_unique<Sinav>("Final", 40, 80);
+    DersKaydi& elifAyrik = derseKaydet("202612349", ayrik);
+    elifAyrik += std::make_unique<Sinav>("Ara Sınav", 40, 80);
+    elifAyrik += std::make_unique<Sinav>("Final", 60, 88);
+    DersKaydi& burakMat = derseKaydet("202612350", mat);
+    burakMat += std::make_unique<Sinav>("Ara Sınav", 40, 60);
+    burakMat += std::make_unique<Sinav>("Final", 60, 72);
+    DersKaydi& burakAyrik = derseKaydet("202612350", ayrik);
+    burakAyrik += std::make_unique<Sinav>("Ara Sınav", 40, 55);
+    burakAyrik += std::make_unique<Sinav>("Final", 60, 70);
+    DersKaydi& selinAyrik = derseKaydet("202612351", ayrik);
+    selinAyrik += std::make_unique<Sinav>("Ara Sınav", 40, 70);
+    selinAyrik += std::make_unique<Sinav>("Final", 60, 82);
+
+    // 1. sınıf öğrencisi: yalnız 1. yarıyılın 8 kredisinden sorumlu
+    DersKaydi& eceMat = derseKaydet("202612353", mat);
+    eceMat += std::make_unique<Sinav>("Ara Sınav", 40, 82);
+    eceMat += std::make_unique<Sinav>("Final", 60, 86);
+    DersKaydi& eceFiz = derseKaydet("202612353", fiz);
+    eceFiz += std::make_unique<Sinav>("Ara Sınav", 40, 76);
+    eceFiz += std::make_unique<Odev>("Deney Raporu", 20, 80, 0);
+    eceFiz += std::make_unique<Sinav>("Final", 40, 78);
 
     // Ağırlığı bilerek eksik: karnedeki uyarıyı ve hedef not hesabını gösterir
     derseKaydet("202612348", yg) += std::make_unique<Sinav>("Ara Sınav", 40, 65);

@@ -52,7 +52,7 @@ void yaz(const NotDefteri& defter, std::ostream& os) {
     os << std::setprecision(std::numeric_limits<double>::max_digits10);
     for (const auto& d : defter.dersler()) {
         os << "DERS " << std::quoted(d->kod) << ' ' << std::quoted(d->ad) << ' '
-           << d->kredi;
+           << d->kredi << " YARIYIL " << d->yariyil;
         for (const auto& k : d->plan) {
             os << ' ' << k.etiket << ' ' << std::quoted(k.ad) << ' ' << k.agirlik;
         }
@@ -60,7 +60,7 @@ void yaz(const NotDefteri& defter, std::ostream& os) {
     }
     for (const auto& o : defter.ogrenciler()) {
         os << "OGRENCI " << std::quoted(o.no()) << ' ' << std::quoted(o.ad()) << ' '
-           << std::quoted(o.soyad()) << '\n';
+           << std::quoted(o.soyad()) << " YARIYIL " << o.yariyil() << '\n';
         for (const auto& k : defter.karne(o.no()).kayitlar()) {
             os << "KAYIT " << std::quoted(o.no()) << ' ' << std::quoted(k.ders().kod)
                << '\n';
@@ -87,17 +87,29 @@ std::unique_ptr<NotDefteri> oku(std::istream& is) {
                 const int kredi = alan<int>(alanlar);
                 std::vector<PlanKalemi> plan;
                 std::string tur;
+                int yariyil = 1;  // eski dosyalarda yazmaz
                 while (alanlar >> tur) {
+                    if (tur == "YARIYIL") {
+                        yariyil = alan<int>(alanlar);
+                        continue;
+                    }
                     auto kalemAdi = metinAlani(alanlar);
                     plan.push_back({tur, std::move(kalemAdi), alan<double>(alanlar)});
                 }
-                defter->dersEkle(std::move(kod), std::move(ad), kredi, std::move(plan));
+                defter->dersEkle(std::move(kod), std::move(ad), kredi, std::move(plan),
+                                 yariyil);
             } else if (etiket == "OGRENCI") {
                 auto numara = metinAlani(alanlar);
                 auto ad = metinAlani(alanlar);
                 auto soyad = metinAlani(alanlar);
-                defter->ogrenciEkle(
-                    Ogrenci(std::move(numara), std::move(ad), std::move(soyad)));
+                int yariyil = 1;  // eski dosyalarda yazmaz
+                std::string ek;
+                if (alanlar >> ek) {
+                    if (ek != "YARIYIL") throw GecersizKayit("bilinmeyen alan " + ek);
+                    yariyil = alan<int>(alanlar);
+                }
+                defter->ogrenciEkle(Ogrenci(std::move(numara), std::move(ad),
+                                            std::move(soyad), yariyil));
             } else if (etiket == "KAYIT") {
                 const auto numara = metinAlani(alanlar);
                 const auto kod = metinAlani(alanlar);
