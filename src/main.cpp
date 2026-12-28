@@ -29,6 +29,29 @@ struct Vazgecildi {  // işlemden menüye dönmek için
 // Programın çalıştırıldığı klasörde
 const std::filesystem::path kDosya = "notdefteri.txt";
 
+// Terminal renk kodları (ANSI)
+const std::string kMavi = "\x1b[96m";
+const std::string kKirmizi = "\x1b[91m";
+const std::string kNormal = "\x1b[0m";
+
+void hataYaz(const std::string& mesaj) {
+    std::cout << kKirmizi << "HATA: " << mesaj << kNormal << "\n";
+}
+
+void ekraniTemizle() {
+#ifdef _WIN32
+    std::system("cls");
+#else
+    std::cout << "\x1b[2J\x1b[H";
+#endif
+}
+
+// Her işlem temiz bir ekranda, kendi başlığıyla açılır
+void baslikYaz(const std::string& baslik) {
+    ekraniTemizle();
+    std::cout << "\n" << kMavi << "====== " << baslik << " ======" << kNormal << "\n\n";
+}
+
 template<typename Sayi>
 Sayi sayiOku(const std::string& soru) {
     std::cout << soru;
@@ -150,7 +173,7 @@ void ogrenciEkle(okul::NotDefteri& defter) {
             std::cout << "Eklendi: " << defter.ogrenci(no) << "\n";
             otomatikKaydet(defter);
         } catch (const okul::NotDefteriHatasi& hata) {
-            std::cout << "HATA: " << hata.what() << "\n";
+            hataYaz(hata.what());
         }
     }
 }
@@ -197,7 +220,7 @@ void dersTanimla(okul::NotDefteri& defter) {
             std::cout << "Tanımlandı: " << ders->kod << " " << ders->ad << "\n";
             return;
         } catch (const okul::AgirlikHatasi& hata) {
-            std::cout << "HATA: " << hata.what() << ". Planı yeniden girin.\n";
+            hataYaz(std::string(hata.what()) + ". Planı yeniden girin.");
         }
     }
 }
@@ -262,7 +285,7 @@ void notGir(okul::NotDefteri& defter) {
                       << "\n  Harf: " << okul::harfNotu(kayit.ortalama()) << "\n";
             otomatikKaydet(defter);
         } catch (const okul::NotDefteriHatasi& hata) {
-            std::cout << "HATA: " << hata.what() << "\n";
+            hataYaz(hata.what());
         }
     }
 }
@@ -344,37 +367,37 @@ void hedefNot(okul::NotDefteri& defter) {
 }
 
 void menuyuYaz(const okul::NotDefteri& defter) {
-    std::cout << "\n====== NotDefteri ======\n"
-              << defter.ogrenciler().boyut() << " öğrenci, " << defter.dersler().size()
-              << " ders\n\n"
-                 "1) Öğrenci ekle\n"
-                 "2) Ders tanımla\n"
-                 "3) Derse kaydet\n"
-                 "4) Not gir\n"
-                 "5) Karne göster\n"
-                 "6) Ders raporu\n"
-                 "7) Örnek veri yükle\n"
-                 "8) Onur listesi\n"
-                 "9) Sınıf listesi\n"
-                 "10) Not sil\n"
-                 "11) Defteri sıfırla\n"
-                 "12) Hedef not\n"
-                 "0) Çıkış\n\n";
+    const auto grup = [](const std::string& ad) {
+        std::cout << "\n  " << kMavi << ad << kNormal << "\n";
+    };
+    baslikYaz("NotDefteri");
+    std::cout << "  " << defter.ogrenciler().boyut() << " öğrenci, "
+              << defter.dersler().size() << " ders\n";
+    grup("Kayıt");
+    std::cout << "     1) Öğrenci ekle\n"
+                 "     2) Ders tanımla\n"
+                 "     3) Derse kaydet\n";
+    grup("Notlar");
+    std::cout << "     4) Not gir\n"
+                 "    10) Not sil\n"
+                 "    12) Hedef not\n";
+    grup("Raporlar");
+    std::cout << "     5) Karne göster\n"
+                 "     6) Ders raporu\n"
+                 "     8) Onur listesi\n"
+                 "     9) Sınıf listesi\n";
+    grup("Defter");
+    std::cout << "     7) Örnek veri yükle\n"
+                 "    11) Defteri sıfırla\n"
+                 "     0) Çıkış\n\n";
     if (defter.ogrenciler().bosMu() && defter.dersler().empty()) {
-        std::cout << "Defter boş. Denemek için 7, kendi verileriniz için sırayla "
-                     "1, 2 ve 4.\n";
+        std::cout << "  Defter boş. Denemek için 7, kendi verileriniz için sırayla "
+                     "1, 2 ve 4.\n\n";
     }
 }
 
-// Sonuç okunabilsin diye Enter beklenir, sonra ekran temizlenir
-void bekleVeTemizle() {
-    metinOku("\nMenüye dönmek için Enter'a basın...");
-#ifdef _WIN32
-    std::system("cls");
-#else
-    std::cout << "\x1b[2J\x1b[H";
-#endif
-}
+// Sonuç okunabilsin diye menüye dönmeden Enter beklenir
+void bekle() { metinOku("\nMenüye dönmek için Enter'a basın..."); }
 
 // Defter kopyalanamaz ve atanamaz; sıfırlamak için yenisi kurulur
 void sifirla(std::unique_ptr<okul::NotDefteri>& defter) {
@@ -387,6 +410,14 @@ void sifirla(std::unique_ptr<okul::NotDefteri>& defter) {
 
 // Çıkış seçilince false döner
 bool islet(std::unique_ptr<okul::NotDefteri>& defter, int secim) {
+    static const std::vector<std::string> basliklar{
+        "Çıkış",        "Öğrenci ekle", "Ders tanımla",       "Derse kaydet",
+        "Not gir",      "Karne",        "Ders raporu",        "Örnek veri yükle",
+        "Onur listesi", "Sınıf listesi", "Not sil",           "Defteri sıfırla",
+        "Hedef not"};
+    if (secim > 0 && secim < static_cast<int>(basliklar.size())) {
+        baslikYaz(basliklar[static_cast<std::size_t>(secim)]);
+    }
     switch (secim) {
         case 0: return false;
         case 1: ogrenciEkle(*defter); break;
@@ -414,9 +445,10 @@ std::unique_ptr<okul::NotDefteri> defteriAc() {
     try {
         return okul::yukle(kDosya);
     } catch (const okul::DosyaHatasi& hata) {
-        std::cout << "HATA: " << hata.what() << "\n";
+        hataYaz(hata.what());
         std::filesystem::rename(kDosya, "notdefteri-bozuk.txt");
         std::cout << "Dosya notdefteri-bozuk.txt adıyla saklandı.\n";
+        bekle();
         return std::make_unique<okul::NotDefteri>();
     }
 }
@@ -430,6 +462,8 @@ int main() {
     std::unique_ptr<okul::NotDefteri> defter;
     try {
         defter = defteriAc();
+    } catch (const GirdiBitti&) {
+        return 0;
     } catch (const std::filesystem::filesystem_error&) {
         std::cout << "Kayıt dosyası açılamıyor, program kapatılıyor.\n";
         return 1;
@@ -440,7 +474,7 @@ int main() {
         try {
             devam = islet(defter, sayiOku<int>("Seçiminiz: "));
         } catch (const okul::NotDefteriHatasi& hata) {
-            std::cout << "HATA: " << hata.what() << "\n";
+            hataYaz(hata.what());
         } catch (const Vazgecildi& v) {
             std::cout << v.neden << "\n";
         } catch (const GirdiBitti&) {
@@ -448,7 +482,7 @@ int main() {
         }
         otomatikKaydet(*defter);
         try {
-            if (devam) bekleVeTemizle();
+            if (devam) bekle();
         } catch (const GirdiBitti&) {
             devam = false;
         }
