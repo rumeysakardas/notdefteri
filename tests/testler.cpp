@@ -246,7 +246,7 @@ void testOrnekVeri() {
     defter.karne("202612345").yazdir(cikti, defter.donemler("202612345"));
     assert(cikti.str().find("(ham 90, 1 gün gecikme)") != std::string::npos);
     assert(cikti.str().find("Ortalama     : 82.4\n  Harf         : BB") != std::string::npos);
-    assert(cikti.str().find("GANO: 3.00 (geçici: gereken 17 kredinin 5") != std::string::npos);
+    assert(cikti.str().find("GANO (AGNO): 3.00\n") != std::string::npos);
     std::ostringstream eksik;
     defter.karne("202612348").yazdir(eksik, defter.donemler("202612348"));
     assert(eksik.str().find("UYARI") != std::string::npos);
@@ -387,7 +387,7 @@ void testDonem() {
     assert(yakin(ilk.ortalama, 2.4));  // (4 * 6 + 0 * 4) / 10
     assert(defter.ganoKesinMi(no) && defter.onurListesi(5).size() == 1);
 
-    // Yeni yarıyılda gereken kredi artar, GANO yeniden geçici olur
+    // Yeni yarıyılda gereken kredi artar, GANO yeniden kesinliğini yitirir
     defter.yariyilIlerlet(no);
     assert(defter.ogrenci(no).yariyil() == 2 && !defter.ganoKesinMi(no));
     defter.derseKaydet(no, c) += std::make_unique<Sinav>("Final", 100, 80);

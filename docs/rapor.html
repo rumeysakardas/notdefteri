@@ -34,8 +34,8 @@ tr{break-inside:avoid}</style>
 <h3>Tamamlanmamış dersler</h3>
 <p>Ağırlık toplamı 100 olmayan ders için karnede uyarı verilir; harf notu gösterilmez ve ders GANO’ya katılmaz. Aksi hâlde yalnız ara sınavı girilmiş bir öğrenci dersten kalmış görünürdü.</p>
 
-<h3>Yarıyıl, gereken kredi ve geçici GANO</h3>
-<p>Ödev yalnız kredi ağırlıklı GANO ister. Ancak tek dersin notuyla hesaplanan ortalama kesin GANO gibi görünürse yanıltıcıdır. Bu yüzden öğrenciye ve derse yarıyıl eklenmiştir. Bir yarıyılda gereken kredi ayrı bir sayı olarak girilmez, o yarıyıla tanımlanmış derslerden toplanır; böylece müfredat değişince kendiliğinden güncellenir. Öğrencinin sorumlu olduğu kredilerin hepsi notlanana kadar GANO “geçici” yazılır, öğrenci onur listesine alınmaz ve sonraki yarıyıla geçirilmez. Kalınan dersin kredisi GANO’ya katılır ama kazanılmış sayılmaz.</p>
+<h3>Yarıyıl, gereken kredi ve GANO (AGNO)</h3>
+<p>Ödev yalnız kredi ağırlıklı GANO ister. Bu, KTÜ yönetmeliğindeki AGNO ile aynıdır: ilk yarıyıldan beri alınan derslerin kredi ağırlıklı ortalaması. Tek dersin notuyla hesaplanan ortalama ise yanıltıcı olabilir. Bu yüzden öğrenciye ve derse yarıyıl eklenmiştir. Bir yarıyılda gereken kredi ayrı bir sayı olarak girilmez, o yarıyıla tanımlanmış derslerden toplanır; böylece müfredat değişince kendiliğinden güncellenir. Öğrencinin sorumlu olduğu kredilerin hepsi notlanana kadar karnede eksik kredi görünür, öğrenci onur listesine alınmaz ve sonraki yarıyıla geçirilmez. Kalınan dersin kredisi GANO’ya katılır ama kazanılmış sayılmaz.</p>
 <h3>Ders planı</h3>
 <p>Kaç sınav, ödev ve proje olduğu, adları ve ağırlıkları ders tanımlanırken bir kez belirlenir ve <code>DersTanimi</code> içinde tutulur. Tanım <code>shared_ptr</code> ile paylaşıldığı için plan her öğrencide aynıdır. <code>DersKaydi::eksikler()</code> planda olup notu girilmemiş kalemleri <code>filtrele</code> şablonuyla bulur; menü yalnız bunları sorar.</p>
 <h3>Hedef not hesabı</h3>
@@ -86,7 +86,7 @@ Dönem ortalaması: 3.00
 
 --- Genel ---
 Kazanılan kredi: 5 / 17
-GANO: 3.00 (geçici: gereken 17 kredinin 5 kredisi notlandı)</pre>
+GANO (AGNO): 3.00</pre>
 <h3>Ders raporu (menü 6)</h3>
 <pre>--- Ders raporu: BILB2001 Yazılım Geliştirme I ---
 Notları tamamlanmamış 1 öğrenci hesaba katılmadı.
@@ -160,7 +160,7 @@ HATA: Öğrenci bulunamadı: 999</pre>
 <tr><td>testNotSil, testHedefNot<td>Olmayan notu silme; hedef puan, olanaksız ve garanti durumları, tamamlanmış ders
 <tr><td>testTablo<td>Türkçe karakterli genişlik, eksik hücre, çıktının tamamı
 <tr><td>testDersPlani<td>Toplamı 100 olmayan plan, negatif ağırlık, tekrarlı ad, eksik notlar, dosyadan geri okuma
-<tr><td>testDonem<td>Geçersiz yarıyıl, üstten ders, geçici ve kesin GANO, kalınan dersin kredisi, yarıyıl ilerletme</table>
+<tr><td>testDonem<td>Geçersiz yarıyıl, üstten ders, eksik ve tam kredili GANO, kalınan dersin kredisi, yarıyıl ilerletme</table>
 <p>Kod MSVC 19.51 (<code>/W4</code>) ve g++ 13.2 (<code>-Wall -Wextra</code>) ile sıfır uyarıyla derlenmiştir. g++ <code>_GLIBCXX_DEBUG</code> kipinde testler hatasızdır. Projenin önceki sürümü clang++ UndefinedBehaviorSanitizer ile de denenmiştir. AddressSanitizer kullanılan Windows ortamında çalıştırılamamıştır.</p>
 
 <h2>7. Bilinen eksikler</h2>

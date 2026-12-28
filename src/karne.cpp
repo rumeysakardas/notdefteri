@@ -109,15 +109,10 @@ void Karne::yazdir(std::ostream& os, const std::vector<DonemOzeti>& donemler) co
     }
     os << "\n--- Genel ---\nKazanılan kredi: " << kazanilan << " / " << gereken << "\n";
     if (tamKredi() == 0) {
-        os << "GANO: hesaplanamadı (tamamlanmış ders yok)\n";
+        os << "GANO (AGNO): hesaplanamadı (tamamlanmış ders yok)\n";
         return;
     }
-    os << "GANO: " << bicimle(gano(), 2);
-    if (tamKredi() < gereken) {
-        os << " (geçici: gereken " << gereken << " kredinin " << tamKredi()
-           << " kredisi notlandı)";
-    }
-    os << "\n";
+    os << "GANO (AGNO): " << bicimle(gano(), 2) << "\n";
 }
 
 }  // namespace okul

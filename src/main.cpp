@@ -325,14 +325,13 @@ void sinifListesi(const okul::NotDefteri& defter) {
         std::cout << "Kayıtlı öğrenci yok.\n";
         return;
     }
-    okul::Tablo tablo({"No", "Ad soyad", "Sınıf", "Kredi", "GANO"});
+    okul::Tablo tablo({"No", "Ad soyad", "Sınıf", "Kredi", "GANO (AGNO)"});
     const auto ekle = [&](const okul::Ogrenci& o) {
         const auto& karne = defter.karne(o.no());
         int gereken = 0;
         for (const auto& d : defter.donemler(o.no())) gereken += d.gereken;
         std::string gano = "-";
         if (karne.tamKredi() > 0) gano = okul::bicimle(karne.gano(), 2);
-        if (karne.tamKredi() > 0 && !defter.ganoKesinMi(o.no())) gano += " (geçici)";
         tablo.satirEkle({o.no(), o.adSoyad(), std::to_string((o.yariyil() + 1) / 2),
                          std::to_string(karne.tamKredi()) + "/" + std::to_string(gereken),
                          gano});
@@ -356,10 +355,10 @@ void karneGoster(const okul::NotDefteri& defter) {
 void onurListesi(const okul::NotDefteri& defter) {
     const auto liste = defter.onurListesi(sayiOku<int>("Kaç öğrenci: "));
     if (liste.empty()) {
-        std::cout << "GANO'su kesinleşmiş öğrenci yok.\n";
+        std::cout << "Tüm dersleri notlanmış öğrenci yok.\n";
         return;
     }
-    okul::Tablo tablo({"Sıra", "Öğrenci", "GANO"});
+    okul::Tablo tablo({"Sıra", "Öğrenci", "GANO (AGNO)"});
     int sira = 1;
     for (const auto& [gano, ad] : liste) {
         tablo.satirEkle({std::to_string(sira++), ad, okul::bicimle(gano, 2)});
@@ -441,6 +440,22 @@ void sifirla(std::unique_ptr<okul::NotDefteri>& defter) {
     std::cout << "Defter sıfırlandı.\n";
 }
 
+// Örnek veri yalnız boş deftere eklenir; doluysa önce silmek için onay alınır
+void ornekVeriYukle(std::unique_ptr<okul::NotDefteri>& defter) {
+    if (!defter->ogrenciler().bosMu() || !defter->dersler().empty()) {
+        std::cout << "Defterde kayıt var: " << defter->ogrenciler().boyut()
+                  << " öğrenci, " << defter->dersler().size() << " ders.\n"
+                  << "Örnek veri yüklenirse bunların HEPSİ silinir.\n";
+        if (tamOku("Silip örnek veriyi yükle (1 evet, 0 hayır): ", 0, 1) == 0) {
+            throw Vazgecildi{"Vazgeçildi, kayıtlarınız duruyor."};
+        }
+        defter = std::make_unique<okul::NotDefteri>();
+    }
+    defter->ornekVeriEkle();
+    std::cout << "Örnek veri yüklendi: " << defter->ogrenciler().boyut() << " öğrenci, "
+              << defter->dersler().size() << " ders.\n";
+}
+
 // Çıkış seçilince false döner
 bool islet(std::unique_ptr<okul::NotDefteri>& defter, int secim) {
     static const std::vector<std::string> basliklar{
@@ -460,8 +475,7 @@ bool islet(std::unique_ptr<okul::NotDefteri>& defter, int secim) {
         case 5: karneGoster(*defter); break;
         case 6: defter->dersRaporu(dersSec(*defter)->kod).yazdir(std::cout); break;
         case 7:
-            defter->ornekVeriEkle();
-            std::cout << "Örnek veri yüklendi.\n";
+            ornekVeriYukle(defter);
             break;
         case 8: onurListesi(*defter); break;
         case 9: sinifListesi(*defter); break;
