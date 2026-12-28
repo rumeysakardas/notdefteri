@@ -1,5 +1,7 @@
 #include "degerlendirme.hpp"
 
+#include <iomanip>
+#include <ostream>
 #include <utility>
 
 #include "hatalar.hpp"
@@ -12,6 +14,10 @@ Degerlendirme::Degerlendirme(std::string ad, double agirlik)
     if (!(agirlik_ > 0 && agirlik_ <= 100)) {
         throw AgirlikHatasi("ağırlık 0'dan büyük, en çok 100 olmalı");
     }
+}
+
+void Degerlendirme::ortakYaz(std::ostream& os, const char* etiket) const {
+    os << etiket << ' ' << std::quoted(ad_) << ' ' << agirlik_;
 }
 
 double Degerlendirme::dogrula(double puan) {

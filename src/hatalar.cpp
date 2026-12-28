@@ -15,4 +15,7 @@ DersBulunamadi::DersBulunamadi(const std::string& kod)
 GecersizKayit::GecersizKayit(const std::string& neden)
     : NotDefteriHatasi("Geçersiz kayıt: " + neden) {}
 
+DosyaHatasi::DosyaHatasi(const std::string& neden)
+    : NotDefteriHatasi("Kayıt dosyası: " + neden) {}
+
 }  // namespace okul

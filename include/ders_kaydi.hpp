@@ -1,4 +1,5 @@
 #pragma once
+#include <cstddef>
 #include <memory>
 #include <vector>
 
@@ -14,6 +15,7 @@ public:
 
     // Ağırlık toplamı 100'ü aşarsa AgirlikHatasi; kayıt değişmeden kalır
     DersKaydi& operator+=(std::unique_ptr<Degerlendirme> d);
+    void sil(std::size_t sira);  // 0'dan başlar; yoksa GecersizNot
 
     const DersTanimi& ders() const { return *ders_; }
     const std::vector<std::unique_ptr<Degerlendirme>>& bilesenler() const {

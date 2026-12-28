@@ -26,6 +26,12 @@ DersKaydi& DersKaydi::operator+=(std::unique_ptr<Degerlendirme> d) {
     return *this;
 }
 
+void DersKaydi::sil(std::size_t sira) {
+    if (sira >= bilesenler_.size()) throw GecersizNot("böyle bir not yok");
+    // unique_ptr kaptan çıkınca nesne de silinir
+    bilesenler_.erase(bilesenler_.begin() + static_cast<std::ptrdiff_t>(sira));
+}
+
 double DersKaydi::ortalama() const {
     double toplam = 0;
     for (const auto& d : bilesenler_) {

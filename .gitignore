@@ -1,4 +1,6 @@
 build*/
+notdefteri.txt*
+notdefteri-bozuk.txt
 .vs/
 .vscode/
 *.exe

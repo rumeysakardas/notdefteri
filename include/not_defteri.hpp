@@ -32,6 +32,9 @@ public:
     const Karne& karne(const std::string& no) const;
     DersKaydi& kayit(const std::string& no, const std::string& kod);
     const Liste<Ogrenci>& ogrenciler() const { return ogrenciler_; }
+    const std::vector<std::shared_ptr<const DersTanimi>>& dersler() const {
+        return dersler_;
+    }
 
     DersRaporu dersRaporu(const std::string& kod) const;
     // GANO'su en yüksek n öğrenci: (GANO, ad soyad)

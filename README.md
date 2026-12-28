@@ -47,6 +47,9 @@ Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken)
   için menü 5'te olmayan bir numara, menü 4'te 100'den büyük puan girin.
 - **E5, generic algoritmalar:** `filtrele` ve `sirala` (`include/algoritma.hpp`); ders raporundaki
   başarı sırası, kalanlar listesi ve harf notu dağılımı
+- **E6, dosyaya kaydetme:** `kaydet` ve `yukle` (`include/dosya.hpp`). Her işlemden sonra
+  çalışılan klasördeki `notdefteri.txt` dosyasına yazılır, program açılınca geri okunur. Baştan
+  başlamak için menü 11.
 
 ## Kurallar
 
@@ -56,8 +59,7 @@ Menüden `7` seçilince 4 öğrenci ve 2 ders yüklenir (yalnız defter boşken)
 
 ## Bilinen eksikler
 
-- Veriler yalnız bellekte tutulur, program kapanınca silinir.
-- Girilmiş bir not değiştirilemez ya da silinemez.
+- Girilmiş bir not değiştirilemez; silinip (menü 10) yeniden girilir.
 - Öğrenci silinemez.
 - Eski Windows konsollarında klavyeden Türkçe karakter girişi bozulabilir; örnek veri etkilenmez.
 

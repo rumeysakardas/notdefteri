@@ -1,5 +1,6 @@
 #include "odev.hpp"
 
+#include <ostream>
 #include <sstream>
 #include <utility>
 
@@ -26,6 +27,11 @@ std::string Odev::aciklama() const {
     std::ostringstream metin;
     metin << "(ham " << ham_ << ", " << gecikmeGun_ << " gün gecikme)";
     return metin.str();
+}
+
+void Odev::yaz(std::ostream& os) const {
+    ortakYaz(os, "ODEV");
+    os << ' ' << ham_ << ' ' << gecikmeGun_;
 }
 
 }  // namespace okul

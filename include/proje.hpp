@@ -9,6 +9,7 @@ public:
     Proje(std::string ad, double agirlik, double rapor, double sunum);
     double puan() const override { return rapor_ * 0.4 + sunum_ * 0.6; }
     std::string tur() const override { return "Proje"; }
+    void yaz(std::ostream& os) const override;
 
 private:
     double rapor_;

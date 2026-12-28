@@ -10,6 +10,7 @@ public:
     double puan() const override;
     std::string tur() const override { return "Ödev"; }
     std::string aciklama() const override;
+    void yaz(std::ostream& os) const override;
 
 private:
     double ham_;

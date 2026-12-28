@@ -36,4 +36,10 @@ public:
     explicit GecersizKayit(const std::string& neden);
 };
 
+// Kayıt dosyası okunamadı ya da yazılamadı
+class DosyaHatasi : public NotDefteriHatasi {
+public:
+    explicit DosyaHatasi(const std::string& neden);
+};
+
 }  // namespace okul

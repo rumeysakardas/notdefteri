@@ -19,6 +19,7 @@ public:
     const DersKaydi* bul(const std::string& kod) const;
 
     const std::string& ogrenciNo() const { return ogrenciNo_; }
+    const Liste<DersKaydi>& kayitlar() const { return kayitlar_; }
     // Yalnız ağırlığı 100'e tamamlanmış dersler hesaba katılır
     int tamKredi() const;
     double gano() const;  // tamKredi() 0 ise 0

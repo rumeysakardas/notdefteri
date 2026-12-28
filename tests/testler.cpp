@@ -12,6 +12,7 @@
 #include "algoritma.hpp"
 #include "arama_agaci.hpp"
 #include "ders_kaydi.hpp"
+#include "dosya.hpp"
 #include "harf_notu.hpp"
 #include "hash_tablosu.hpp"
 #include "hatalar.hpp"
@@ -244,6 +245,44 @@ void testOrnekVeri() {
     assert(eksik.str().find("UYARI") != std::string::npos);
 }
 
+void testDosya() {
+    NotDefteri defter;
+    defter.ornekVeriEkle();
+    // Tırnak, ters bölü ve ondalık değerler de bozulmadan dönmeli
+    defter.dersEkle("X 1", "Ad \"tırnak\" \\ bölü", 2);
+    defter.derseKaydet("202612348", defter.ders("X 1")) +=
+        std::make_unique<Sinav>("Kısa Sınav", 33.3, 0.1);
+    std::stringstream ilk;
+    yaz(defter, ilk);
+    const auto okunan = oku(ilk);
+    std::ostringstream ikinci;
+    yaz(*okunan, ikinci);
+    assert(ilk.str() == ikinci.str());
+    assert(yakin(okunan->karne("202612345").gano(), 3.0));
+    assert(okunan->ders("X 1")->ad == "Ad \"tırnak\" \\ bölü");
+    // Tür korunur: ödevin gecikme kesintisi hâlâ uygulanır
+    assert(yakin(okunan->kayit("202612345", "BILB2001").bilesenler()[1]->puan(), 80));
+
+    std::istringstream bos("");
+    assert(oku(bos)->ogrenciler().bosMu());
+    for (const char* metin :
+         {"SINAV \"Final\" 60 80", "BASKA 1", "DERS \"X\"", "OGRENCI \"12\" \"A\" \"B\"",
+          "KAYIT \"202612345\" \"X\""}) {
+        std::istringstream bozuk(metin);
+        assert(firlatirMi<DosyaHatasi>([&] { oku(bozuk); }));
+    }
+}
+
+void testNotSil() {
+    NotDefteri defter;
+    defter.ornekVeriEkle();
+    DersKaydi& k = defter.kayit("202612345", "BILB2001");
+    assert(firlatirMi<GecersizNot>([&] { k.sil(3); }));
+    k.sil(1);
+    assert(k.bilesenler().size() == 2 && yakin(k.agirlikToplami(), 80) && !k.tamMi());
+    assert(k.bilesenler()[1]->tur() == "Proje");
+}
+
 int main() {
     testOgrenci();
     testDegerlendirmeler();
@@ -256,5 +295,7 @@ int main() {
     testTurkceSira();
     testNotDefteri();
     testOrnekVeri();
+    testDosya();
+    testNotSil();
     std::cout << "Tüm testler geçti\n";
 }
