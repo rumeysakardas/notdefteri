@@ -36,6 +36,8 @@ tr{break-inside:avoid}</style>
 
 <h3>Yarıyıl, gereken kredi ve GANO (AGNO)</h3>
 <p>Ödev yalnız kredi ağırlıklı GANO ister. Bu, KTÜ yönetmeliğindeki AGNO ile aynıdır: ilk yarıyıldan beri alınan derslerin kredi ağırlıklı ortalaması. Tek dersin notuyla hesaplanan ortalama ise yanıltıcı olabilir. Bu yüzden öğrenciye ve derse yarıyıl eklenmiştir. Bir yarıyılda gereken kredi ayrı bir sayı olarak girilmez, o yarıyıla tanımlanmış derslerden toplanır; böylece müfredat değişince kendiliğinden güncellenir. Öğrencinin sorumlu olduğu kredilerin hepsi notlanana kadar karnede eksik kredi görünür, öğrenci onur listesine alınmaz ve sonraki yarıyıla geçirilmez. Kalınan dersin kredisi GANO’ya katılır ama kazanılmış sayılmaz.</p>
+<h3>Onur listesi</h3>
+<p>Sınırlar KTÜ lisans eğitim-öğretim yönetmeliğinin onur öğrencileri maddesinden alınmıştır: 3,00–3,50 onur, 3,51–4,00 yüksek onur. Yönetmelik bunu her yarıyılın ortalamasına uygular; ödev GANO istediği için burada GANO kullanılmıştır. Yönetmelikteki normal ders yükü şartının karşılığı, gereken bütün derslerin notlanmış olmasıdır. Disiplin cezası bilgisi tutulmaz.</p>
 <h3>Ders planı</h3>
 <p>Kaç sınav, ödev ve proje olduğu, adları ve ağırlıkları ders tanımlanırken bir kez belirlenir ve <code>DersTanimi</code> içinde tutulur. Tanım <code>shared_ptr</code> ile paylaşıldığı için plan her öğrencide aynıdır. <code>DersKaydi::eksikler()</code> planda olup notu girilmemiş kalemleri <code>filtrele</code> şablonuyla bulur; menü yalnız bunları sorar.</p>
 <h3>Hedef not hesabı</h3>
@@ -150,7 +152,7 @@ HATA: Öğrenci bulunamadı: 999</pre>
 <tr><td>testOgrenci<td>Geçersiz numara ve ad, yalnız numaraya göre eşitlik, yazdırma
 <tr><td>testDegerlendirmeler<td>Üç puan kuralı, sıfırın altına inmeyen ödev, geçersiz puan ve ağırlık
 <tr><td>testDersKaydi<td>Boş kayıt, paylaşılan tanım, 100’ü aşan ağırlıkta kaydın değişmemesi, 82,4 ortalaması
-<tr><td>testHarfNotu<td>Eşik değerleri ve yuvarlama
+<tr><td>testHarfNotu<td>Eşik değerleri, yuvarlama, onur sınırları
 <tr><td>testListe<td>Boş, tek ve çok elemanlı liste, taşıma, 500.000 eleman
 <tr><td>testObekVeAlgoritmalar<td>Tekrarlı elemanlar, boş dizi
 <tr><td>testHashTablosu<td>Boş tablo, büyüme, aynı anahtar

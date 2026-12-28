@@ -95,6 +95,8 @@ void testHarfNotu() {
     assert(harfNotu(89.99999999) == "AA");
     assert(harfNotu(89.99) == "BA");
     assert(yakin(katsayi(82.4), 3.0));
+    assert(onurUnvani(2.99).empty() && onurUnvani(3.0) == "Onur");
+    assert(onurUnvani(3.50) == "Onur" && onurUnvani(3.51) == "Yüksek onur");
 }
 
 int topla(const Liste<int>& liste) {  // const yineleyici
@@ -226,7 +228,8 @@ void testOrnekVeri() {
     const auto onur = defter.onurListesi(2);
     assert(onur.size() == 2);
     assert(onur[0].second == "Zeynep Kaya" && onur[1].second == "Elif Çelik");
-    assert(defter.onurListesi(10).size() == 5);  // yalnız GANO'su kesinleşenler
+    // Selin 2.82, Ece 2.75 ve Burak 1.26 sınırın altında; Ayşe 3.00 ama dersleri eksik
+    assert(defter.onurListesi(10).size() == 2);
 
     const DersRaporu rapor = defter.dersRaporu("BILB2001");
     assert(rapor.ogrenciSayisi() == 7 && rapor.eksikSayisi() == 1);
@@ -385,7 +388,7 @@ void testDonem() {
     const DonemOzeti ilk = defter.donemler(no).at(0);
     assert(ilk.gereken == 10 && ilk.notlanan == 10 && ilk.kazanilan == 6);
     assert(yakin(ilk.ortalama, 2.4));  // (4 * 6 + 0 * 4) / 10
-    assert(defter.ganoKesinMi(no) && defter.onurListesi(5).size() == 1);
+    assert(defter.ganoKesinMi(no) && defter.onurListesi(5).empty());
 
     // Yeni yarıyılda gereken kredi artar, GANO yeniden kesinliğini yitirir
     defter.yariyilIlerlet(no);

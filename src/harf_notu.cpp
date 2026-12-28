@@ -25,6 +25,12 @@ const HarfEsigi& esikBul(double ortalama) {
 
 double yuvarla(double sayi) { return std::round(sayi * 100) / 100; }
 std::string harfNotu(double ortalama) { return esikBul(ortalama).harf; }
+std::string onurUnvani(double ortalama) {
+    const double x = yuvarla(ortalama);
+    if (x > 3.50) return "Yüksek onur";
+    if (x >= 3.00) return "Onur";
+    return "";
+}
 double katsayi(double ortalama) { return esikBul(ortalama).katsayi; }
 
 }  // namespace okul

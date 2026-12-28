@@ -36,7 +36,7 @@ Menüden `7` seçilince 9 öğrenci ve 4 ders yüklenir (defter doluysa önce si
 - `13`, sonra `202612353`: Ece'yi 2. yarıyıla geçirir; Ayşe'de ise notları eksik olduğu için reddeder
 - `5`, sonra `202612348`: ağırlığı tamamlanmamış ders için uyarı
 - `6`, sonra `BILB2001`: ders raporu
-- `8`, sonra `3`: onur listesi
+- `8`, sonra `10`: onur listesi (Zeynep yüksek onur, Elif onur)
 - `4`, sonra `BILB2001` ve `202612348`: Can'ın eksik ödev ve proje notları peş peşe sorulur
 - `12`, sonra `202612348` ve `BILB2001`: Can'ın her harf notu için finalden alması gereken puan
 
@@ -56,7 +56,8 @@ yeniden eksik sayılır.
 
 ## Tamamlanan ek puan maddeleri
 
-- **E1, onur listesi:** `Obek<std::pair<double, std::string>>` (`include/obek.hpp`), menü 8
+- **E1, onur listesi:** `Obek<std::pair<double, std::string>>` (`include/obek.hpp`), menü 8.
+  GANO 3.00-3.50 onur, 3.51-4.00 yüksek onurdur (KTÜ lisans yönetmeliğindeki sınırlar)
 - **E2, alfabetik sınıf listesi:** `AramaAgaci` (`include/arama_agaci.hpp`), menü 9, sonra 2.
   Sıralama Türk alfabesine göredir ve `Ogrenci` sınıfını değiştirmez.
 - **E3, numaraya göre O(1) arama:** `HashTablosu` (`include/hash_tablosu.hpp`); numarayla yapılan

@@ -4,6 +4,7 @@
 #include <cstddef>
 
 #include "arama_agaci.hpp"
+#include "harf_notu.hpp"
 #include "hatalar.hpp"
 #include "obek.hpp"
 #include "odev.hpp"
@@ -189,7 +190,9 @@ std::vector<std::pair<double, std::string>> NotDefteri::onurListesi(int n) const
     Obek<std::pair<double, std::string>> obek;  // önce GANO'ya göre karşılaştırır
     for (const auto& o : ogrenciler_) {
         // Tek dersle hesaplanmış ortalama, tüm derslerini alanla yarışmasın
-        if (ganoKesinMi(o.no())) obek.ekle({karne(o.no()).gano(), o.adSoyad()});
+        if (!ganoKesinMi(o.no())) continue;
+        const double gano = karne(o.no()).gano();
+        if (!onurUnvani(gano).empty()) obek.ekle({gano, o.adSoyad()});
     }
     std::vector<std::pair<double, std::string>> sonuc;
     while (!obek.bosMu() && static_cast<int>(sonuc.size()) < n) {

@@ -17,6 +17,9 @@ const std::vector<HarfEsigi>& harfTablosu();
 
 double yuvarla(double sayi);  // iki ondalığa
 std::string harfNotu(double ortalama);
+// 4'lük ortalamaya göre "Onur" (3.00-3.50), "Yüksek onur" (3.51-4.00) ya da boş.
+// Sınırlar KTÜ lisans yönetmeliğinin onur öğrencileri maddesinden
+std::string onurUnvani(double ortalama);
 double katsayi(double ortalama);  // 4'lük sistem
 
 }  // namespace okul

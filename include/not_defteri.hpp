@@ -52,7 +52,8 @@ public:
     }
 
     DersRaporu dersRaporu(const std::string& kod) const;
-    // Gereken tüm dersleri notlanmış öğrencilerden en yüksek n tanesi: (GANO, ad soyad)
+    // Gereken tüm dersleri notlanmış ve GANO'su en az 3.00 olanlardan en yüksek
+    // n tanesi: (GANO, ad soyad)
     std::vector<std::pair<double, std::string>> onurListesi(int n) const;
 
     // Soyada, sonra ada göre Türk alfabesiyle sıralı

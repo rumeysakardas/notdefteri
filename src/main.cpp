@@ -353,15 +353,19 @@ void karneGoster(const okul::NotDefteri& defter) {
 }
 
 void onurListesi(const okul::NotDefteri& defter) {
-    const auto liste = defter.onurListesi(sayiOku<int>("Kaç öğrenci: "));
+    std::cout << "Tüm dersleri notlanmış öğrencilerden\n"
+                 "  Onur       : GANO 3.00 - 3.50\n"
+                 "  Yüksek onur: GANO 3.51 - 4.00\n\n";
+    const auto liste = defter.onurListesi(sayiOku<int>("En çok kaç öğrenci gösterilsin: "));
     if (liste.empty()) {
-        std::cout << "Tüm dersleri notlanmış öğrenci yok.\n";
+        std::cout << "Bu şartları sağlayan öğrenci yok.\n";
         return;
     }
-    okul::Tablo tablo({"Sıra", "Öğrenci", "GANO (AGNO)"});
+    okul::Tablo tablo({"Sıra", "Öğrenci", "GANO (AGNO)", "Derece"});
     int sira = 1;
     for (const auto& [gano, ad] : liste) {
-        tablo.satirEkle({std::to_string(sira++), ad, okul::bicimle(gano, 2)});
+        tablo.satirEkle({std::to_string(sira++), ad, okul::bicimle(gano, 2),
+                         okul::onurUnvani(gano)});
     }
     std::cout << tablo;
 }
