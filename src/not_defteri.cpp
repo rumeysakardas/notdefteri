@@ -90,16 +90,16 @@ DersKaydi& NotDefteri::derseKaydet(const std::string& no,
     return konum.karne->dersEkle(std::move(ders));
 }
 
-int NotDefteri::donemDerslerineKaydet(const std::string& no) {
+std::vector<std::string> NotDefteri::donemDerslerineKaydet(const std::string& no) {
     const Konum& konum = bul(no);
-    int adet = 0;
+    std::vector<std::string> eklenen;
     for (const auto& d : dersler_) {
         if (d->yariyil != konum.ogrenci->yariyil()) continue;
         if (konum.karne->bul(d->kod) != nullptr) continue;  // zaten kayıtlı
         konum.karne->dersEkle(d);
-        ++adet;
+        eklenen.push_back(d->kod);
     }
-    return adet;
+    return eklenen;
 }
 
 void NotDefteri::yariyilIlerlet(const std::string& no) {

@@ -31,8 +31,8 @@ public:
     DersKaydi& derseKaydet(const std::string& no,
                            std::shared_ptr<const DersTanimi> ders);
 
-    // Öğrencinin yarıyılındaki, henüz almadığı tüm dersler; eklenen ders sayısı
-    int donemDerslerineKaydet(const std::string& no);
+    // Öğrencinin yarıyılındaki, henüz almadığı tüm dersler; eklenenlerin kodları
+    std::vector<std::string> donemDerslerineKaydet(const std::string& no);
     // Bulunduğu yarıyılın tüm notları tamamsa öğrenciyi sonraki yarıyıla geçirir
     void yariyilIlerlet(const std::string& no);
 

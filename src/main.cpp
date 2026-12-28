@@ -234,20 +234,52 @@ void dersTanimla(okul::NotDefteri& defter) {
     }
 }
 
+// Hangi derslerin yeni eklendiğini, hangilerinin zaten kayıtlı olduğunu yazar
+void donemeKaydet(okul::NotDefteri& defter, const std::string& no) {
+    std::string zatenKayitli;
+    for (const auto& d : defter.dersler()) {
+        if (d->yariyil != defter.ogrenci(no).yariyil()) continue;
+        if (defter.karne(no).bul(d->kod) == nullptr) continue;
+        zatenKayitli += (zatenKayitli.empty() ? "" : ", ") + d->kod;
+    }
+    const auto eklenen = defter.donemDerslerineKaydet(no);
+    std::cout << "\n";
+    if (eklenen.empty() && zatenKayitli.empty()) {
+        std::cout << "Bu dönem için tanımlı ders yok. Önce 2) Ders ekle ile ekleyin.\n";
+        return;
+    }
+    if (eklenen.empty()) {
+        std::cout << "Yeni kayıt yapılmadı, dönemin bütün derslerine zaten kayıtlı.\n";
+    } else {
+        std::cout << defter.ogrenci(no).adSoyad() << " şu derslere kaydedildi:\n";
+        for (const auto& kod : eklenen) {
+            std::cout << "  " << kod << " " << defter.ders(kod)->ad << "\n";
+        }
+    }
+    if (!zatenKayitli.empty()) {
+        std::cout << "Zaten kayıtlı olduğu dersler: " << zatenKayitli << "\n";
+    }
+}
+
 void derseKaydet(okul::NotDefteri& defter) {
     dersOlmali(defter);
     const auto no = ogrenciSec(defter);
-    std::cout << "\n" << okul::yariyilAdi(defter.ogrenci(no).yariyil()) << "\n";
-    const int secim =
-        tamOku("1 dönemin tüm dersleri, 2 tek ders, 0 menü: ", 0, 2);
+    std::cout << "\n" << defter.ogrenci(no).adSoyad() << ", "
+              << okul::yariyilAdi(defter.ogrenci(no).yariyil()) << "\n\n"
+              << "Nasıl kaydedilsin?\n"
+                 "  1. Bu dönemin bütün derslerine\n"
+                 "  2. Yalnız seçeceğim bir derse\n";
+    const int secim = tamOku("Seçim (0 menü): ", 0, 2);
     if (secim == 0) throw Vazgecildi{};
     if (secim == 1) {
-        std::cout << defter.donemDerslerineKaydet(no) << " yeni derse kaydedildi.\n";
+        donemeKaydet(defter, no);
         return;
     }
+    std::cout << "\n";
     const auto ders = dersSec(defter);
     defter.derseKaydet(no, ders);
-    std::cout << defter.ogrenci(no) << ", " << ders->kod << " dersine kaydedildi.\n";
+    std::cout << "\n" << defter.ogrenci(no).adSoyad() << " şu derse kaydedildi:\n  "
+              << ders->kod << " " << ders->ad << "\n";
 }
 
 // Türüne göre gereken puanları sorar ve doğru sınıfı kurar

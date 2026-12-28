@@ -374,8 +374,8 @@ void testDonem() {
     const std::string no = "202600001";
     defter.ogrenciEkle(Ogrenci(no, "Ali", "Ak"));
     assert(firlatirMi<GecersizKayit>([&] { defter.derseKaydet(no, c); }));  // üstten
-    assert(defter.donemDerslerineKaydet(no) == 2);
-    assert(defter.donemDerslerineKaydet(no) == 0);  // ikinci kez eklenmez
+    assert(defter.donemDerslerineKaydet(no).size() == 2);
+    assert(defter.donemDerslerineKaydet(no).empty());  // ikinci kez eklenmez
 
     // Tek ders notlu: GANO hesaplanır ama kesin değildir
     defter.kayit(no, "A1") += std::make_unique<Sinav>("Final", 100, 92);
