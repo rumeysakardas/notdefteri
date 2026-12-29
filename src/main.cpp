@@ -245,7 +245,7 @@ void donemeKaydet(okul::NotDefteri& defter, const std::string& no) {
     const auto eklenen = defter.donemDerslerineKaydet(no);
     std::cout << "\n";
     if (eklenen.empty() && zatenKayitli.empty()) {
-        std::cout << "Bu dönem için tanımlı ders yok. Önce 2) Ders ekle ile ekleyin.\n";
+        std::cout << "Bu dönem için tanımlı ders yok. Önce 2) Ders tanımla ile ekleyin.\n";
         return;
     }
     if (eklenen.empty()) {
